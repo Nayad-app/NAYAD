@@ -1,5 +1,5 @@
-// Refresh Plus pricing and the subscription bundle.
-const CACHE = "nayad-v256";
+// Refresh manager invoice deletion permissions and creator metadata.
+const CACHE = "nayad-v257";
 
 const ASSETS = [
   "./night-mode.css?v=2",
@@ -36,13 +36,13 @@ const ASSETS = [
   "./notification-settings.js?v=1",
   "./admin-dashboard.js?v=2",
   "./subscription.js?v=6",
-  "./invoice-cloud.js?v=80",
+  "./invoice-cloud.js?v=81",
   "./supplier-cloud.js?v=64",
   "./reports.js?v=4",
-  "./payment-center.js?v=35",
+  "./payment-center.js?v=36",
   "./invoice-cart.js?v=5",
   "./statement-search.js?v=1",
-  "./payment-statement.js?v=21",
+  "./payment-statement.js?v=22",
   "./loans.js?v=13",
   "./loan-contract-schedule.js?v=2",
   "./loan-contract-editor.js?v=5",
@@ -51,7 +51,7 @@ const ASSETS = [
   "./loan-actions.js?v=1",
   "./contact-types.js?v=35",
   "./company-label.js",
-  "./member-permissions.js?v=2"
+  "./member-permissions.js?v=3"
 ];
 
 self.addEventListener("install",event=>{
@@ -88,7 +88,7 @@ function injectScriptBefore(html,anchorSrc,src){
 
 function injectCloudRuntimeBeforeCloudModules(html){
   if(html.includes("./cloud-runtime.js"))return html;
-  const invoiceTag='<script src="./invoice-cloud.js?v=80"></script>';
+  const invoiceTag='<script src="./invoice-cloud.js?v=81"></script>';
   if(html.includes(invoiceTag)){
     return html.replace(invoiceTag,`<script src="./cloud-runtime.js?v=59"></script>${invoiceTag}`);
   }
@@ -118,12 +118,12 @@ function patchDocument(html){
   patched=patched.replace(/\.\/profile-menu\.js\?v=\d+/g,"./profile-menu.js?v=11");
   patched=patched.replace(/\.\/admin-dashboard\.js\?v=\d+/g,"./admin-dashboard.js?v=2");
   patched=patched.replace(/\.\/subscription\.js\?v=\d+/g,"./subscription.js?v=6");
-  patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=80");
-  patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=35");
-  patched=patched.replace(/\.\/member-permissions\.js\?v=\d+/g,"./member-permissions.js?v=2");
+  patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=81");
+  patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=36");
+  patched=patched.replace(/\.\/member-permissions\.js\?v=\d+/g,"./member-permissions.js?v=3");
   patched=patched.replace(/\.\/supplier-cloud\.js\?v=\d+/g,"./supplier-cloud.js?v=64");
   patched=patched.replace(/\.\/loans\.js\?v=\d+/g,"./loans.js?v=13");
-  patched=injectScriptBefore(patched,"./invoice-cloud.js?v=80","./money-input.js?v=1");
+  patched=injectScriptBefore(patched,"./invoice-cloud.js?v=81","./money-input.js?v=1");
   patched=patched.replace(/\.\/contact-types\.js\?v=\d+/g,"./contact-types.js?v=35");
   patched=injectScriptBefore(patched,"./store-switcher.js?v=69","./registration-onboarding.js?v=2");
   patched=injectScriptAfter(patched,"./store-switcher.js?v=69","./store-recovery.js?v=57");
@@ -142,15 +142,15 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./profile-menu.js?v=11","./notification-settings.js?v=1");
   patched=injectScriptAfter(patched,"./company-label.js","./subscription.js?v=6");
   patched=injectCloudRuntimeBeforeCloudModules(patched);
-  patched=injectScriptAfter(patched,"./invoice-cloud.js?v=80","./payment-center.js?v=35");
-  patched=injectScriptAfter(patched,"./payment-center.js?v=35","./loans.js?v=13");
-  patched=injectScriptAfter(patched,"./payment-center.js?v=35","./invoice-cart.js?v=5");
+  patched=injectScriptAfter(patched,"./invoice-cloud.js?v=81","./payment-center.js?v=36");
+  patched=injectScriptAfter(patched,"./payment-center.js?v=36","./loans.js?v=13");
+  patched=injectScriptAfter(patched,"./payment-center.js?v=36","./invoice-cart.js?v=5");
   patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=35");
-  patched=injectScriptAfter(patched,"./subscription.js?v=6","./member-permissions.js?v=2");
+  patched=injectScriptAfter(patched,"./subscription.js?v=6","./member-permissions.js?v=3");
   patched=injectScript(patched,"./mobile-fix.js?v=46");
-  patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=21');
-  patched=injectScriptBefore(patched,"./payment-center.js?v=35","./payment-statement.js?v=21");
-  patched=injectScriptBefore(patched,"./payment-statement.js?v=21","./statement-search.js?v=1");
+  patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=22');
+  patched=injectScriptBefore(patched,"./payment-center.js?v=36","./payment-statement.js?v=22");
+  patched=injectScriptBefore(patched,"./payment-statement.js?v=22","./statement-search.js?v=1");
   patched=injectScriptBefore(patched,"./loans.js?v=13","./loan-contract-schedule.js?v=2");
   patched=patched.replace(/loan-contract-schedule\.js\?v=\d+/g,'loan-contract-schedule.js?v=2');
   patched=injectScriptAfter(patched,"./loans.js?v=13","./loan-contract-editor.js?v=5");
@@ -161,7 +161,7 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./loan-contract-editor.js?v=5","./loan-payment.js?v=3");
   patched=injectScriptAfter(patched,"./loan-payment.js?v=3","./loan-actions.js?v=1");
   patched=patched.replace(/\.\/render\.js(?:\?v=\d+)?(?=")/g,"./render.js?v=2");
-  patched=injectScriptBefore(patched,"./payment-center.js?v=35","./reports.js?v=4");
+  patched=injectScriptBefore(patched,"./payment-center.js?v=36","./reports.js?v=4");
   return patched;
 }
 
