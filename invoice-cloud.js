@@ -270,7 +270,7 @@
        Read the affected supplier directly after the transactional RPC, then
        replace the visible invoice balances with that authoritative snapshot. */
     const {data:rows,error}=await sb.from('invoices')
-      .select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at')
+      .select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at,created_by')
       .eq('supplier_id',supplierId)
       .order('invoice_date',{ascending:true});
     if(error)throw error;
@@ -301,6 +301,7 @@
         discount_taken:discountTaken,
         confirmed_at:row.confirmed_at||null,
         created_at:row.created_at||null,
+        created_by:row.created_by||null,
         image_url:row.image_url||previous.image_url||'',
         supabase_synced:true
       };
@@ -756,7 +757,7 @@
           );
           if(cidx<0)cidx=local.companies.findIndex(c=>String(c.name||'').trim().toLowerCase()===companyName&&(!c.supabase_supplier_id||String(c.supabase_supplier_id)===String(supplierId)));
           const previousDraft=target.draft||{};
-          const inv={id:invoiceId,date,due_date:dueDate,no,amount,paid:Number(previousDraft.paid)||0,status:'confirmed',discount_percent:discountPercent,discount_deadline:discountDeadline,note:note||'',image_url:imageUrls[0]||previousDraft.image_url||'',image_urls:imageUrls.length?imageUrls:(previousDraft.image_urls||[]),image_paths:uploaded.length?uploaded:(previousDraft.image_paths||[]),image_count:imageUrls.length||(previousDraft.image_count||0),supabase_synced:true};
+          const inv={id:invoiceId,created_by:previousDraft.created_by||operationUserId,date,due_date:dueDate,no,amount,paid:Number(previousDraft.paid)||0,status:'confirmed',discount_percent:discountPercent,discount_deadline:discountDeadline,note:note||'',image_url:imageUrls[0]||previousDraft.image_url||'',image_urls:imageUrls.length?imageUrls:(previousDraft.image_urls||[]),image_paths:uploaded.length?uploaded:(previousDraft.image_paths||[]),image_count:imageUrls.length||(previousDraft.image_count||0),supabase_synced:true};
           if(cidx>=0){
             local.companies[cidx].supabase_supplier_id=supplierId;local.companies[cidx].invoices=local.companies[cidx].invoices||[];
             const existingIndex=local.companies[cidx].invoices.findIndex(item=>String(item.id)===String(invoiceId));
@@ -801,7 +802,7 @@
     let storeRow; try{storeRow=await store()}catch(_){return;}
     const local=readLocal();local.companies=local.companies||[];local.payments=local.payments||[];
     await pushPendingPayments(storeRow,local);
-    const {data:invoices,error}=await sb.from('invoices').select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at').eq('store_id',storeRow.id).order('invoice_date',{ascending:true});
+    const {data:invoices,error}=await sb.from('invoices').select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at,created_by').eq('store_id',storeRow.id).order('invoice_date',{ascending:true});
     if(error||!invoices)return;
     const {data:cloudPayments,error:paymentsError}=await sb.from('payments').select('id,supplier_id,payment_date,amount,method,note,reference,status,created_at').eq('store_id',storeRow.id).order('created_at',{ascending:true});
     if(paymentsError)return;
@@ -840,7 +841,7 @@
         const effectiveDue=invoiceAgreements.length?invoiceAgreements.map(item=>item.agreed_due_date).sort()[0]:(ri.due_date||null);
         const postedAllocations=(allocations||[]).filter(item=>String(item.invoice_id)===String(ri.id)&&item.payments?.status==='posted');
         const discountTaken=postedAllocations.reduce((sum,item)=>sum+(Number(item.discount_amount)||0),0);
-        return {id:ri.id,date:ri.invoice_date,due_date:ri.due_date||null,effective_due_date:effectiveDue,no:ri.invoice_no||'',amount:Number(ri.amount)||0,paid:Number(ri.paid)||0,status:ri.status||'confirmed',discount_percent:Number(ri.discount_percent)||0,discount_deadline:ri.discount_deadline||null,discount_taken:discountTaken,note:ri.note||'',confirmed_at:ri.confirmed_at||null,created_at:ri.created_at||null,agreements:invoiceAgreements,image_url:ri.image_url||urls[0]||'',image_urls:urls,image_paths:paths,image_count:urls.length,supabase_synced:true};
+        return {id:ri.id,date:ri.invoice_date,due_date:ri.due_date||null,effective_due_date:effectiveDue,no:ri.invoice_no||'',amount:Number(ri.amount)||0,paid:Number(ri.paid)||0,status:ri.status||'confirmed',discount_percent:Number(ri.discount_percent)||0,discount_deadline:ri.discount_deadline||null,discount_taken:discountTaken,note:ri.note||'',confirmed_at:ri.confirmed_at||null,created_at:ri.created_at||null,created_by:ri.created_by||null,agreements:invoiceAgreements,image_url:ri.image_url||urls[0]||'',image_urls:urls,image_paths:paths,image_count:urls.length,supabase_synced:true};
       });
       c.invoices=nextInvoices;
       if(paymentGuard&&String(paymentGuard.supplierId)===String(s.id)){

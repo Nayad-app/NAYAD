@@ -10,7 +10,8 @@
     payments:['payment','openDirectPayment','openSelectedPayment','savePayment','reviewPaymentCenter','commitPaymentCenter','showPaymentReversal','reversePayment'],
     loans:['showLoanCreate','showLoanEdit','saveLoan','markLoanInstallmentPaid']
   };
-  const ownerActions={customers:['deleteCompany'],invoices:['showInvoiceDeleteConfirm','deleteInvoiceWithHistory']};
+  const ownerActions={customers:['deleteCompany']};
+  const invoiceDeleteActions=['showInvoiceDeleteConfirm','deleteInvoiceWithHistory'];
   const wrapped=new Set();
   let lastRefresh=0;
 
@@ -32,6 +33,17 @@
   }
   function installGuards(){
     Object.entries(editActions).forEach(([module,names])=>names.forEach(name=>guard(name,module,'edit')));
+    invoiceDeleteActions.forEach(name=>{
+      if(wrapped.has(name)||typeof window[name]!=='function')return;
+      const original=window[name];
+      window[name]=function(invoiceId){
+        if(!window.__nayadCanDeleteInvoice?.(invoiceId)){
+          notify('Зөвхөн өөрийн бүртгэсэн, төлбөр хийгдээгүй падааныг устгах боломжтой.');return;
+        }
+        return original.apply(this,arguments);
+      };
+      wrapped.add(name);
+    });
     Object.entries(ownerActions).forEach(([module,names])=>names.forEach(name=>guard(name,module,'owner')));
   }
   function pageAllowed(value){
@@ -51,7 +63,9 @@
     hide('.homeQuickActions',!can('invoices','edit')&&!can('payments','edit'));
     hide('[onclick*="showLoanCreate"],[onclick*="showLoanEdit"],[onclick*="markLoanInstallmentPaid"]',!can('loans','edit'));
     hide('[onclick*="deleteCompany"]',!can('customers','owner'));
-    hide('[onclick*="showInvoiceDeleteConfirm"],[onclick*="deleteInvoiceWithHistory"]',!can('invoices','owner'));
+    document.querySelectorAll('[data-delete-invoice]').forEach(button=>{
+      button.classList.toggle('nayadPermissionHidden',!window.__nayadCanDeleteInvoice?.(button.dataset.deleteInvoice));
+    });
     hide('[onclick*="profileMenuAction(\'share\')"]',!can('customers','owner'));
   }
   function refreshPermissions(){
