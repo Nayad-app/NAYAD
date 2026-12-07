@@ -1,4 +1,4 @@
-/* Read-only supplier payment statement. No payment or invoice writes. */
+/* Supplier statement with owner review of removed invoices. */
 (function(){
   'use strict';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,7 +77,7 @@
       const summary=totals?.[kind]||{count:0,amount:0},sum=summary.amount;
       return `<div class="statementTotal statementTotal-${kind} ${filters.kind==='all'?'statementTotalCompact':''}"><span class="statementCount">${summary.count} ${kind==='invoice'?'падаан':'гүйлгээ'}</span><span class="sub">${kind==='invoice'?'Нийт падааны дүн':'Нийт дүн'}</span><b>${money(sum)}</b></div>`;
     }).join('');
-    return `${summaries}<div class="statementScroll" tabindex="0" role="region" aria-label="Гүйлгээний жагсаалт"><div class="statementRows">${result.slice(0,shown).map(p=>`<button class="statementRow" data-id="${esc(p.id)}" onclick="NayadStatement.details(this.dataset.id)">${typeIcon(p)}<time class="statementDate" datetime="${esc(recordDate(p))}" title="${esc(recordDate(p))}">${esc(shortDate(p))}</time><b class="statementSupplier" title="${esc(p.supplier_name||supplierName(p.supplier_id))}">${esc(p.supplier_name||supplierName(p.supplier_id))}</b><strong class="statementAmount">${p.amount==null?'—':money(p.amount)}</strong></button>`).join('')||'<div class="card sub">Тохирох бүртгэл олдсонгүй.</div>'}</div>${hasMore?'<button class="secondary full" onclick="NayadStatement.more()" '+(moreBusy?'disabled':'')+'>'+(moreBusy?'Ачаалж байна…':'Цааш харуулах')+'</button>':''}</div>`;
+    return `${summaries}<div class="statementScroll" tabindex="0" role="region" aria-label="Гүйлгээний жагсаалт"><div class="statementRows">${result.slice(0,shown).map(p=>`<button class="statementRow" data-removed="${!!p.removed}" data-id="${esc(p.id)}" onclick="NayadStatement.details(this.dataset.id)">${typeIcon(p)}<time class="statementDate" datetime="${esc(recordDate(p))}" title="${esc(recordDate(p))}">${esc(shortDate(p))}</time><b class="statementSupplier" title="${esc(p.supplier_name||supplierName(p.supplier_id))}">${esc(p.supplier_name||supplierName(p.supplier_id))}</b>${p.removed?'<span class="removedBadge">Устгасан</span>':''}<strong class="statementAmount">${p.amount==null?'—':money(p.amount)}</strong></button>`).join('')||'<div class="card sub">Тохирох бүртгэл олдсонгүй.</div>'}</div>${hasMore?'<button class="secondary full" onclick="NayadStatement.more()" '+(moreBusy?'disabled':'')+'>'+(moreBusy?'Ачаалж байна…':'Цааш харуулах')+'</button>':''}</div>`;
   }
   function updateResults(){const el=document.getElementById('statementResults');if(el){const scroll=el.querySelector?.('.statementScroll')?.scrollTop||0;el.innerHTML=results();const list=el.querySelector?.('.statementScroll');if(list)list.scrollTop=scroll;}}
   function dropdown(open){const el=document.getElementById('statementOptions'),input=document.getElementById('statementQuery');if(!el||!input)return;el.hidden=!open;input.setAttribute('aria-expanded',String(open));if(open)el.innerHTML='<button role="option" onclick="NayadStatement.supplier(\'\')">Бүх нийлүүлэгч</button>'+companies().filter(c=>c.supabase_supplier_id&&match(c.name,filters.query)).sort((a,b)=>a.name.localeCompare(b.name,'mn')).map(c=>`<button role="option" data-id="${esc(c.supabase_supplier_id)}" onclick="NayadStatement.supplier(this.dataset.id)">${esc(c.name)}</button>`).join('');}
@@ -127,13 +127,54 @@
   }
   function details(id){guard();const p=rows.find(p=>p.id===id);if(!p)return;modal(`<div class="row"><h2>Гүйлгээний дэлгэрэнгүй</h2><button class="secondary" onclick="closeSheet()" aria-label="Хаах">×</button></div><div class="card"><b>${esc(supplierName(p.supplier_id))}</b><p>${esc(p.payment_date)} · ${esc(p.method||'Бусад')}</p><h2>${money(p.amount)}</h2><p>${esc(p.note||'')}</p><p class="sub">${esc(p.reference||'')}</p>${actorDetails(p)}</div><h3>Холбогдох падаанууд</h3>${p.allocations.map(a=>`<div class="card"><b>${esc(a.invoices?.invoice_no||'Дугааргүй падаан')}</b><p>Төлсөн: ${money(a.cash_amount)}</p>${Number(a.discount_amount)?`<p>Хөнгөлөлт: ${money(a.discount_amount)}</p>`:''}<button class="secondary" data-id="${esc(a.invoice_id)}" onclick="showInvoiceDetails(this.dataset.id)">Падаан харах →</button></div>`).join('')||'<p class="sub">Падаанд хуваарилсан мэдээлэл алга.</p>'}`);}
   function invoices(kind='all'){guard();const c=companies().find(c=>String(c.supabase_supplier_id)===filters.supplier);if(!c)return;const balance=i=>Math.max(Number(i.amount)-Number(i.paid||0),0);const list=(c.invoices||[]).filter(i=>(i.status||'confirmed')==='confirmed'&&(kind==='all'||(kind==='open'?balance(i)>0:balance(i)===0))).slice().sort((a,b)=>Number(balance(a)===0)-Number(balance(b)===0)||String(b.date||'').localeCompare(String(a.date||'')));modal(`<div class="row"><h2>${esc(c.name)}</h2><button class="secondary" onclick="closeSheet()" aria-label="Хаах">×</button></div><div class="statementPresets">${[['all','Бүгд'],['open','Үлдэгдэлтэй'],['paid','Төлөгдсөн']].map(([key,label])=>`<button class="${kind===key?'primary':'secondary'}" onclick="NayadStatement.invoices('${key}')">${label}</button>`).join('')}</div>${list.map(i=>`<button class="card statementRow" data-id="${esc(i.id)}" onclick="showInvoiceDetails(this.dataset.id)"><div><b>${esc(i.no||'Дугааргүй')}</b><small>${esc(i.date)}</small></div><strong>${balance(i)>0?money(balance(i)):'Төлөгдсөн'}</strong></button>`).join('')||'<p class="sub">Падаан алга.</p>'}`);}
+  function reviewDetails(p,confirm=false){
+    if(!window.__nayadCan?.('invoices','owner'))return;
+    const id=esc(p.entity_id);
+    modal(`<div class="row"><h2>Устгасан падаан</h2><button class="secondary" onclick="closeSheet()">×</button></div>
+      <div class="row"><b>${esc(p.supplier_name)}</b><b>${money(p.amount)}</b></div>
+      <div class="reviewInfo"><span>Бүртгэсэн</span><b>${esc(p.actor_name||'—')}</b><span>Устгасан</span><b>${esc(p.removed_by||'—')} · Менежер</b><span>Огноо</span><b>${esc(stamp(p.removed_at))}</b><span>Шалтгаан</span><b>${esc(p.reason)}</b></div>
+      ${confirm?'<p class="redText">Падаан болон зургийг бүрмөсөн устгах уу? Сэргээх боломжгүй.</p>':`<button class="secondary full" onclick="viewInvoiceImages('${id}')">Падааны зураг үзэх</button>`}
+      <button class="primary full" onclick="NayadStatement.review('${id}','${confirm?'back':'restore'}')">${confirm?'Болих':'Сэргээх'}</button>
+      <button class="invoiceDeleteButton full" onclick="NayadStatement.review('${id}','${confirm?'purge':'ask'}')">Бүрмөсөн устгах</button>`);
+  }
+  let reviewing=false;
+  async function review(id,action){
+    guard();const p=rows.find(row=>row.removed&&row.entity_id===id);
+    if(!p||reviewing||!window.__nayadCan?.('invoices','owner'))return;
+    if(action==='ask'||action==='back')return reviewDetails(p,action==='ask');
+    const sid=store(),client=window.nayadSupabase||window.sb;
+    reviewing=true;
+    try{
+      const {data,error}=await client.rpc('review_invoice',{p_store:sid,p_invoice:id,p_action:action});
+      if(error)throw error;
+      let warning=false;
+      if(action==='purge'&&data?.storage_paths?.length){
+        try{const res=await client.storage.from('invoice-images').remove(data.storage_paths);warning=!!res.error||res.data?.length!==data.storage_paths.length;}catch{warning=true;}
+      }
+      if(sid!==store())return;
+      window.closeSheet();invalidate();
+      await Promise.allSettled([load(),window.__nayadStartCloudSync?.({reason:'invoice-review',force:true})]);
+      if(sid===store())window.toast?.(warning?'Падаан устлаа. Зарим зургийг устгаж чадсангүй.':action==='restore'?'Падааныг сэргээж өглөгт нэмлээ.':'Падааныг бүрмөсөн устгалаа.');
+    }catch(e){if(sid===store())window.toast?.(e.message||'Дахин оролдоно уу.');}
+    finally{reviewing=false;}
+  }
+  const reviewStyle=document.createElement('style');
+  reviewStyle.textContent=`.statement .statementRow[data-removed=true]{grid-template-columns:18px 34px minmax(0,1fr) auto auto;gap:4px}
+    .statementRow[data-removed=true] .statementType{color:var(--red,#bd3434)!important}
+    .statementRow[data-removed=true] .statementAmount{text-decoration:line-through;color:var(--muted,#777)}
+    .removedBadge{background:#fce7e7;color:#922020;padding:3px 5px;border-radius:12px;font-size:10px}
+    .nightMode .removedBadge{background:#482626;color:#ffb9b9}
+    .reviewInfo{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;margin:18px 0;overflow-wrap:anywhere}
+    .reviewInfo span{color:var(--muted)}.statementDialog .full{margin-top:10px}`;
+  document.head.appendChild(reviewStyle);
   function activityDetails(id){guard();const p=rows.find(p=>p.id===id);if(!p)return;if(p.kind==='payment')return details(id);
+    if(p.removed)return reviewDetails(p);
     const fields={amount:'Дүн',invoice_no:'Падааны дугаар',invoice_date:'Падааны огноо',due_date:'Төлөх хугацаа',note:'Тэмдэглэл',status:'Төлөв',discount_percent:'Хөнгөлөлт (%)',discount_deadline:'Хөнгөлөлтийн хугацаа',image_url:'Зураг',supplier_id:'Нийлүүлэгч'};
     const value=(k,v)=>v==null||v===''?'Хоосон':k==='amount'?money(v):k==='image_url'?'Зурагтай':k==='supplier_id'?supplierName(v):({draft:'Ноорог',confirmed:'Баталгаажсан',cancelled:'Цуцалсан'}[v]||String(v));
     const changes=Object.keys(fields).filter(k=>p.before&&p.after&&JSON.stringify(p.before[k])!==JSON.stringify(p.after[k]));
     modal(`<div class="row"><h2>${action(p)}</h2><button class="secondary" onclick="closeSheet()">×</button></div><div class="card"><b>${esc(p.supplier_name||supplierName(p.supplier_id))}</b><h2>${p.amount==null?'Дүн бүртгэгдээгүй':money(p.amount)}</h2><p>Падаан: ${esc(p.invoice_no||'Дугааргүй')}</p><p>Падааны огноо: ${esc(recordDate(p)||'Бүртгэгдээгүй')}</p>${actorDetails(p)}${p.kind==='invoice'?`<button class="secondary full" data-id="${esc(p.entity_id||p.invoice_id||String(p.id).replace(/^invoice:/,''))}" onclick="viewInvoiceImages(this.dataset.id)">Падааны зураг үзэх</button>`:''}</div>${changes.map(k=>`<div class="card"><b>${fields[k]}</b><p>${esc(value(k,p.before[k]))} → ${esc(value(k,p.after[k]))}</p></div>`).join('')}${p.kind==='change'&&!p.before?'<p class="sub">Өмнөх утга хадгалагдаагүй.</p>':''}`);
   }
-  window.NayadStatement={invalidate,tabs,html,select,isActive:()=>tab==='statement',search,clear,apply,suggestSuppliers,pickSupplier,clearSupplierQuery,suppliers,supplier,dates,preset,resetFilter,details:openDetails,invoices,reload:()=>load(),query,key,toggle(){const el=document.getElementById('statementOptions');dropdown(el?.hidden);},resetQuery(){filters.query='';filters.supplier='';return load();},kind(k){if(!['all','payment','invoice'].includes(k))return;filters.kind=k;return load();},more(){return load(true);},filterRows};
+  window.NayadStatement={review,invalidate,tabs,html,select,isActive:()=>tab==='statement',search,clear,apply,suggestSuppliers,pickSupplier,clearSupplierQuery,suppliers,supplier,dates,preset,resetFilter,details:openDetails,invoices,reload:()=>load(),query,key,toggle(){const el=document.getElementById('statementOptions');dropdown(el?.hidden);},resetQuery(){filters.query='';filters.supplier='';return load();},kind(k){if(!['all','payment','invoice'].includes(k))return;filters.kind=k;return load();},more(){return load(true);},filterRows};
   document.addEventListener?.('click',e=>{if(!e.target.closest?.('.statementCombo'))dropdown(false);});
   const extra=document.createElement('style');extra.textContent='.statementComboRow{display:flex;gap:8px;margin:10px 0}.statementCombo{position:relative;flex:1;min-width:0}.statementInput{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);padding-left:10px}.statement .statementInput input{border:0;min-width:0;padding-left:6px}.statementInput button{padding:10px;background:transparent;color:var(--text,#222)}#statementOptions{position:absolute;top:100%;left:0;right:0;z-index:20;max-height:240px;overflow:auto;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 20px #0002}#statementOptions button{display:block;width:100%;text-align:left;background:transparent;color:var(--text,#222);padding:13px;border-bottom:1px solid var(--line)}#statementOptions button:focus,#statementOptions button:hover{background:var(--surface-2,#f4f4ef)}.statementRow small.activity-payment{color:#29934b}.statementRow small.activity-invoice{color:#a36f00}.statementRow small.activity-change{color:#416baf}.statementRow strong{display:block;margin-top:5px}.statement>p.sub{font-size:11px}';document.head.appendChild(extra);
   const scrollStyle=document.createElement('style');scrollStyle.textContent=`

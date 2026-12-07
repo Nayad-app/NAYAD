@@ -27,5 +27,17 @@ w.deleteInvoiceWithHistory=original;w.nayadSupabase={rpc:async()=>({error:{messa
 w.showInvoiceDeleteConfirm('own');await w.deleteInvoiceWithHistory('own');assert.ok(state.companies[0].invoices.includes(own));assert.equal(w.document.getElementById('confirmInvoiceDeleteBtn').disabled,false);
 assert.equal(notices.at(-1),'Төлбөр бүртгэгдсэн байна');
 console.log('Manager invoice UI: own/other/paid/legacy/viewer roles, confirmation countdown, owner access and server-error retention passed');
+w.eval(fs.readFileSync('payment-statement.js','utf8'));
+const row={id:'audit:1',kind:'invoice',entity_id:'own',supplier_name:'Example',amount:100,removed:true,removed_at:'2026-12-07T00:00:00Z',reason:'Duplicate',created_at:'2026-12-06T00:00:00Z'};
+let decision;
+w.nayadSupabase.rpc=async(name,args)=>{
+ if(name==='statement_page')return {data:{rows:[row],totals:{}}};
+ if(name==='statement_detail')return {data:row};
+ decision=args.p_action;return {data:{storage_paths:[]}};
+};
+await w.NayadStatement.reload();assert.match(w.NayadStatement.html(),/removedBadge.*Устгасан/);
+await w.NayadStatement.details(row.id);assert.match(w.document.body.textContent,/Duplicate/);
+await w.NayadStatement.review('own','ask');assert.equal(decision,undefined);assert.match(w.document.body.textContent,/Сэргээх боломжгүй/);
+await w.NayadStatement.review('own','back');await w.NayadStatement.review('own','restore');assert.equal(decision,'restore');
 w.close();
 })().catch(e=>{console.error(e);process.exit(1)});

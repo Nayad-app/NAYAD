@@ -27,71 +27,41 @@ await db.exec(fs.readFileSync('supabase/migrations/20261013140801_fix_loan_sched
 for(const [table,module] of [['invoices','invoices'],['invoice_images','invoices'],['invoice_agreements','invoices'],['payments','payments']]){
  await db.exec(`create trigger enforce_permissions before insert or update or delete on ${table} for each row execute function private.enforce_store_module_permission('${module}')`);
 }
-await db.exec(fs.readFileSync('supabase/migrations/20261207020735_manager_own_unpaid_invoice_delete.sql','utf8'));
-const owner=randomUUID(),manager=randomUUID(),other=randomUUID(),viewer=randomUUID(),store=randomUUID(),foreign=randomUUID(),supplier=randomUUID();
-for(const [uid,role,edit] of [[owner,'owner','edit'],[manager,'manager','edit'],[other,'manager','edit'],[viewer,'manager','view']]){
- await db.query('insert into store_members values($1,$2,$3,$4)',[store,uid,role,JSON.stringify({invoices:edit})]);
-}
-const login=async uid=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid||'']);await db.exec('set role authenticated');};
-const seed=async(creator=manager,paid=0,sid=store)=>{
- await login(null);await db.exec('reset role');const id=randomUUID();
- await db.query('insert into invoices values($1,$2,$3,$4,1000,$5)',[id,sid,supplier,creator,paid]);return id;
-};
-const remove=id=>db.query('select * from delete_invoice_with_history($1)',[id]);
-const count=async(table,id)=>(await db.query(`select count(*)::int n from ${table} where ${table==='invoices'?'id':'invoice_id'}=$1`,[id])).rows[0].n;
-const own=await seed();
-await db.query('insert into invoice_images values($1,$2)',[own,`${store}/${supplier}/${own}/photo.jpg`]);
-await db.query('insert into invoice_agreements values($1,$2)',[own,store]);
-await db.query('insert into storage.objects values($1,$2)',['invoice-images',`${store}/${supplier}/${own}/photo.jpg`]);
-await db.query('insert into storage.objects values($1,$2)',['invoice-images',`${store}/${supplier}/${randomUUID()}/photo.jpg`]);
-await login(manager);
-const result=(await remove(own)).rows[0];assert.equal(result.deleted_payment_count,0);assert.equal(result.storage_paths.length,1);
-assert.equal(await count('invoices',own),0);assert.equal(await count('invoice_images',own),0);assert.equal(await count('invoice_agreements',own),0);
-// Storage SELECT is separately permitted by the application's normal policy.
-await db.exec('reset role; create policy test_read on storage.objects for select to authenticated using(true); set role authenticated');
-assert.equal((await db.query('delete from storage.objects returning name')).rows.length,1,'only deleted invoice folder can be cleaned');
-for(const [creator,paid,sid,actor] of [[other,0,store,manager],[null,0,store,manager],[manager,100,store,manager],[manager,0,foreign,manager],[viewer,0,store,viewer],[manager,0,store,null]]){
- const id=await seed(creator,paid,sid);await login(actor);await assert.rejects(remove(id));assert.equal(await count('invoices',id),1);
-}
-for(const kind of ['direct','allocation','discount']){
- const id=await seed();const pay=randomUUID();await db.query('insert into payments values($1,$2,$3,100)',[pay,store,kind==='direct'?id:null]);
- if(kind!=='direct')await db.query('insert into payment_allocations values($1,$2,$3,$4)',[pay,id,kind==='discount'?0:100,kind==='discount'?100:0]);
- await login(manager);await assert.rejects(remove(id));assert.equal(await count('invoices',id),1);
-}
-const protectedId=await seed(other);await login(manager);
-await assert.rejects(db.query('update invoices set created_by=$1 where id=$2',[manager,protectedId]),/ownership/);
-await assert.rejects(db.query('update invoices set store_id=$1 where id=$2',[foreign,protectedId]),/ownership|Permission denied/);
-// Creator cannot be spoofed on insert.
-const newId=randomUUID();await db.query('insert into invoices values($1,$2,$3,$4,100,0)',[newId,store,supplier,other]);
-assert.equal((await db.query('select created_by from invoices where id=$1',[newId])).rows[0].created_by,manager);
-// Revoked membership and revoked invoice-edit access must fail on a fresh call.
-for(const revoke of ['permission','membership']){
- const id=await seed();
- if(revoke==='permission')await db.query("update store_members set permissions='{}' where user_id=$1",[manager]);
- else await db.query('delete from store_members where user_id=$1',[manager]);
- await login(manager);await assert.rejects(remove(id));assert.equal(await count('invoices',id),1);
-}
-// Owner retains paid deletion and shared-payment adjustment.
-const a=await seed(other,100),b=await seed(other,200),pay=randomUUID();
-await db.query('insert into payments values($1,$2,null,300)',[pay,store]);
-await db.query('insert into payment_allocations values($1,$2,100,0),($1,$3,200,0)',[pay,a,b]);
-await login(owner);let r=(await remove(a)).rows[0];assert.equal(r.adjusted_payment_count,1);
-assert.equal(Number((await db.query('select amount from payments where id=$1',[pay])).rows[0].amount),200);
-r=(await remove(b)).rows[0];assert.equal(r.deleted_payment_count,1);
-assert.equal((await db.query('select * from payments where id=$1',[pay])).rows.length,0);
-await assert.rejects(db.query('select private.can_delete_own_unpaid_invoice($1)',[protectedId]),/permission denied/);
-// Direct REST deletion stays owner-only even for an otherwise eligible manager.
-await login(null);await db.exec('reset role');
-await db.query('insert into store_members values($1,$2,$3,$4)',[store,manager,'manager',JSON.stringify({invoices:'edit'})]);
-await db.exec(`alter table invoices enable row level security;
-create policy invoice_read on invoices for select to authenticated using(private.has_store_permission(store_id,'invoices','view'));
-create policy invoice_delete on invoices for delete to authenticated using(private.has_store_permission(store_id,'invoices','owner'));
-alter table finance_audit_events enable row level security;
-create policy audit_read on finance_audit_events for select to authenticated using(private.has_store_permission(store_id,'invoices','view'));`);
-const directId=await seed();await login(manager);
-assert.equal((await db.query('delete from invoices where id=$1 returning id',[directId])).rows.length,0);
-await assert.rejects(db.query("insert into finance_audit_events(store_id,entity_type,entity_id,action,actor_id) values($1,'invoice_deletion',$2,'deleted',$3)",[store,directId,manager]),/row-level security/);
-await remove(directId);assert.equal(await count('invoices',directId),0,'audited RPC works with real RLS enabled');
-console.log('Manager invoice deletion: own unpaid, children, storage, foreign/paid/viewer/revoked denial, creator protection and owner shared payments passed');
-await db.close();
-})().catch(e=>{console.error(e);process.exit(1);});
+
+const sql=name=>fs.readFileSync('supabase/migrations/'+name+'.sql','utf8');
+await db.exec(`create table stores(id uuid primary key);create table profiles(id uuid,full_name text);
+create table suppliers(id uuid,store_id uuid,name text);
+alter table invoices add invoice_no text,add invoice_date date,add due_date date,add note text,add discount_percent numeric,add discount_deadline date,add image_url text,add created_at timestamptz default now(),add updated_at timestamptz,add cancelled_by uuid,add cancelled_at timestamptz;
+alter table payments add supplier_id uuid,add payment_date date,add created_at timestamptz,add created_by uuid,add note text,add reference text,add method text,add status text;
+alter table finance_audit_events add id bigint generated always as identity,add created_at timestamptz default now();`);
+await db.exec(sql('20260826074332_support_legacy_invoice_image_cleanup').split('drop policy')[0]);
+await db.exec(sql('20261011042840_statement_activity_history').split('-- Private privileged')[0]);
+await db.exec(sql('20261018125158_statement_paged_read'));
+await db.exec(sql('20261024152251_statement_current_invoice_amount'));
+await db.exec(sql('20261207085630_invoice_owner_review'));
+const owner=randomUUID(),mgr=randomUUID(),store=randomUUID(),inv=randomUUID(),supplier=randomUUID(),other=randomUUID();
+await db.exec(`insert into stores values('${store}'); insert into suppliers values('${supplier}','${store}','Sample');
+insert into profiles values('${mgr}','Manager');
+insert into store_members values('${store}','${mgr}','manager','{"invoices":"edit"}'),('${store}','${owner}','owner','{}');
+select set_config('request.jwt.claim.sub','${mgr}',false);
+insert into invoices(id,store_id,supplier_id,amount) values('${inv}','${store}','${supplier}',350000);
+insert into invoice_images values('${inv}','photo.jpg');set role authenticated;`);
+const login=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
+const act=(action,id=inv,reason='Duplicate')=>db.query('select public.review_invoice($1,$2,$3,$4) result',[store,id,action,reason]);
+const page=async()=>(await db.query('select public.statement_page($1) result',[store])).rows[0].result;
+assert.equal((await page()).totals.invoice.amount,350000);
+await assert.rejects(act('remove',inv,' '));await assert.rejects(db.query('select * from delete_invoice_with_history($1)',[inv]));
+await login(other);await assert.rejects(act('remove'));await login(mgr);
+await act('remove');assert.equal((await page()).rows.length,0);
+await assert.rejects(act('restore'));await assert.rejects(act('purge'));await assert.rejects(act('remove'));
+await assert.rejects(db.query("update invoices set status='confirmed' where id=$1",[inv]));
+await login(owner);const pending=await page();assert.equal(pending.rows[0].removed,true);assert.equal(pending.totals.invoice.amount,0);assert.equal(pending.totals.invoice.count,0);
+const detail=(await db.query('select statement_detail($1,$2) d',[store,pending.rows[0].id])).rows[0].d;
+assert.equal(detail.reason,'Duplicate');assert.equal(detail.removed_by,'Manager');assert.equal(detail.actor_name,'Manager');
+await act('restore');await assert.rejects(act('restore'));assert.equal((await page()).totals.invoice.amount,350000);
+assert.equal((await db.query('select * from invoice_images')).rows.length,1);
+await login(mgr);await db.query('update invoices set paid=1 where id=$1',[inv]);await assert.rejects(act('remove'));
+await db.query('update invoices set paid=0 where id=$1',[inv]);await act('remove');await login(owner);
+assert.deepEqual((await act('purge')).rows[0].result.storage_paths,['photo.jpg']);await assert.rejects(act('restore'));assert.equal((await page()).rows.length,0);
+console.log('Owner review lifecycle passed');await db.close();
+})().catch(e=>{console.error(e.message,e.where);process.exit(1)});

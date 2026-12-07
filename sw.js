@@ -42,7 +42,7 @@ const ASSETS = [
   "./payment-center.js?v=36",
   "./invoice-cart.js?v=5",
   "./statement-search.js?v=1",
-  "./payment-statement.js?v=21",
+  "./payment-statement.js?v=22",
   "./loans.js?v=13",
   "./loan-contract-schedule.js?v=2",
   "./loan-contract-editor.js?v=5",
@@ -148,9 +148,9 @@ function patchDocument(html){
   patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=35");
   patched=injectScriptAfter(patched,"./subscription.js?v=6","./member-permissions.js?v=3");
   patched=injectScript(patched,"./mobile-fix.js?v=46");
-  patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=21');
-  patched=injectScriptBefore(patched,"./payment-center.js?v=36","./payment-statement.js?v=21");
-  patched=injectScriptBefore(patched,"./payment-statement.js?v=21","./statement-search.js?v=1");
+  patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=22');
+  patched=injectScriptBefore(patched,"./payment-center.js?v=36","./payment-statement.js?v=22");
+  patched=injectScriptBefore(patched,"./payment-statement.js?v=22","./statement-search.js?v=1");
   patched=injectScriptBefore(patched,"./loans.js?v=13","./loan-contract-schedule.js?v=2");
   patched=patched.replace(/loan-contract-schedule\.js\?v=\d+/g,'loan-contract-schedule.js?v=2');
   patched=injectScriptAfter(patched,"./loans.js?v=13","./loan-contract-editor.js?v=5");

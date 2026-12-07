@@ -126,9 +126,9 @@ async function dispatch(request){
   console.log('service-worker-cache: PASS — Supabase API traffic always bypasses CacheStorage');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
-assert.equal(patchedTwice.split('./payment-statement.js?v=21').length-1,1,'statement module injected once');
-assert.ok(patchedTwice.indexOf('./payment-statement.js?v=21')<patchedTwice.indexOf('./payment-center.js?v=36'),'statement loads before center');
-assert.ok(patchedTwice.indexOf('./statement-search.js?v=1')<patchedTwice.indexOf('./payment-statement.js?v=21'),'search loads before statement');
+assert.equal(patchedTwice.split('./payment-statement.js?v=22').length-1,1,'statement module injected once');
+assert.ok(patchedTwice.indexOf('./payment-statement.js?v=22')<patchedTwice.indexOf('./payment-center.js?v=36'),'statement loads before center');
+assert.ok(patchedTwice.indexOf('./statement-search.js?v=1')<patchedTwice.indexOf('./payment-statement.js?v=22'),'search loads before statement');
 
 for(const asset of ['./loan-contract-editor.js?v=5','./loan-contract-schedule.js?v=2'])assert.equal(patchedTwice.split(asset).length-1,1);
 assert.ok(patchedTwice.indexOf('./loans.js?v=13')<patchedTwice.indexOf('./loan-contract-editor.js?v=5'));

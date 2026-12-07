@@ -270,7 +270,7 @@
        Read the affected supplier directly after the transactional RPC, then
        replace the visible invoice balances with that authoritative snapshot. */
     const {data:rows,error}=await sb.from('invoices')
-      .select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at,created_by')
+      .select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at,created_by,review_pending')
       .eq('supplier_id',supplierId)
       .order('invoice_date',{ascending:true});
     if(error)throw error;
@@ -283,7 +283,7 @@
     const company=fresh.companies.find(c=>String(c.supabase_supplier_id)===String(supplierId));
     if(!company)throw new Error('Төлбөрийн нийлүүлэгч дэлгэцийн төлөвт олдсонгүй.');
     const existing=new Map((company.invoices||[]).map(invoice=>[String(invoice.id),invoice]));
-    company.invoices=(rows||[]).map(row=>{
+    company.invoices=(rows||[]).filter(row=>!row.review_pending).map(row=>{
       const previous=existing.get(String(row.id))||{};
       const discountTaken=(allocations||[]).filter(item=>String(item.invoice_id)===String(row.id)&&item.payments?.status==='posted').reduce((sum,item)=>sum+(Number(item.discount_amount)||0),0);
       return {
@@ -802,7 +802,7 @@
     let storeRow; try{storeRow=await store()}catch(_){return;}
     const local=readLocal();local.companies=local.companies||[];local.payments=local.payments||[];
     await pushPendingPayments(storeRow,local);
-    const {data:invoices,error}=await sb.from('invoices').select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at,created_by').eq('store_id',storeRow.id).order('invoice_date',{ascending:true});
+    const {data:invoices,error}=await sb.from('invoices').select('id,supplier_id,invoice_no,invoice_date,due_date,amount,paid,image_url,status,discount_percent,discount_deadline,note,confirmed_at,created_at,created_by,review_pending').eq('store_id',storeRow.id).order('invoice_date',{ascending:true});
     if(error||!invoices)return;
     const {data:cloudPayments,error:paymentsError}=await sb.from('payments').select('id,supplier_id,payment_date,amount,method,note,reference,status,created_at').eq('store_id',storeRow.id).order('created_at',{ascending:true});
     if(paymentsError)return;
@@ -833,7 +833,7 @@
       if(!c)c={id:Date.now()+Math.floor(Math.random()*100000),color:'green',invoices:[]};
       c.name=s.name;c.reg=s.reg_no||'';c.address=s.address||'';c.director=s.director||'';c.directorPhone=s.director_phone||'';c.sales=s.sales_rep||'';c.salesPhone=s.sales_phone||'';c.orgPhone=s.org_phone||'';c.bank=s.bank_name||'';c.bankIban=s.bank_iban||'';c.bankAccount=s.bank_account||'';c.status=s.is_active===false?'inactive':'active';
       c.supabase_supplier_id=s.id;c.invoices=c.invoices||[];
-      const remote=invoices.filter(i=>String(i.supplier_id)===String(s.id));
+      const remote=invoices.filter(i=>!i.review_pending&&String(i.supplier_id)===String(s.id));
       const nextInvoices=remote.map(ri=>{
         const imgs=resolvedImages.filter(im=>String(im.invoice_id)===String(ri.id)).sort((a,b)=>(a.page_number||1)-(b.page_number||1));
         const urls=imgs.map(x=>x.resolved_url).filter(Boolean); const paths=imgs.map(x=>x.image_path).filter(Boolean);

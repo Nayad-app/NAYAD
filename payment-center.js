@@ -365,7 +365,7 @@
   window.__nayadCanDeleteInvoice=function(invoiceId){
     if(window.__nayadCan?.('invoices','owner'))return true;
     const invoice=invoiceById(invoiceId),uid=window.__nayadUser?.id;
-    return Boolean(uid&&invoice&&window.__nayadActiveStore?.role==='manager'
+    return Boolean(uid&&invoice&&(invoice.status||'confirmed')==='confirmed'&&window.__nayadActiveStore?.role==='manager'
       &&window.__nayadCan?.('invoices','edit')&&invoice.created_by===uid
       &&Number(invoice.paid)===0&&!Number(invoice.discount_taken));
   };
@@ -373,7 +373,7 @@
   window.showInvoiceDeleteConfirm=function(invoiceId){
     const invoice=invoiceById(invoiceId),company=companyForInvoice(invoiceId);if(!invoice||!company)return;
     resetInvoiceDeleteUi();
-    open(`<div class="invoiceDeleteIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></div><h2>Падаан устгах уу?</h2><div class="invoiceDeleteSummary"><span>${esc(invoice.no||'Дугааргүй')}</span><b>${amount(invoice.amount)}</b></div><p class="invoiceDeleteWarning">Энэ падаан болон түүнтэй холбоотой зураг, төлбөр, засварын түүх бүрмөсөн устна.</p><b class="invoiceDeleteIrreversible">Буцаах боломжгүй.</b><div class="actions"><button class="secondary" onclick="window.cancelInvoiceDelete('${esc(invoice.id)}')">Болих</button><button id="confirmInvoiceDeleteBtn" data-delete-invoice="${esc(invoice.id)}" class="invoiceDeleteConfirmButton" disabled onclick="window.deleteInvoiceWithHistory('${esc(invoice.id)}')">УСТГАХ (2)</button></div>`);
+    open(`<div class="invoiceDeleteIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></div><h2>Падаан устгах уу?</h2><div class="invoiceDeleteSummary"><span>${esc(invoice.no||'Дугааргүй')}</span><b>${amount(invoice.amount)}</b></div>${window.__nayadActiveStore?.role==='manager'?`<p>Падаан өглөгөөс хасагдана. Дэлгүүрийн эзэн сэргээх эсвэл бүрмөсөн устгах боломжтой.</p><textarea id="invoiceRemovalReason" class="full" maxlength="300" placeholder="Устгах шалтгаан *" aria-label="Устгах шалтгаан" required></textarea>`:`<p class="invoiceDeleteWarning">Энэ падаан болон түүнтэй холбоотой зураг, төлбөр, засварын түүх бүрмөсөн устна.</p><b class="invoiceDeleteIrreversible">Буцаах боломжгүй.</b>`}<div class="actions"><button class="secondary" onclick="window.cancelInvoiceDelete('${esc(invoice.id)}')">Болих</button><button id="confirmInvoiceDeleteBtn" data-delete-invoice="${esc(invoice.id)}" class="invoiceDeleteConfirmButton" disabled onclick="window.deleteInvoiceWithHistory('${esc(invoice.id)}')">УСТГАХ (2)</button></div>`);
     setInvoiceDeleteMode(true);
     const token=++invoiceDeleteCountdownToken;
     let remaining=2;
@@ -402,23 +402,30 @@
   window.deleteInvoiceWithHistory=async function(invoiceId){
     const invoice=invoiceById(invoiceId),company=companyForInvoice(invoiceId);if(!invoice||!company)return;
     if(window.__nayadCriticalOperation){notify('Өмнөх үйлдэл дууссаны дараа дахин оролдоно уу.');return;}
+    const review=window.__nayadActiveStore?.role==='manager';
+    const reason=document.getElementById('invoiceRemovalReason')?.value?.trim();
+    if(review&&!reason)return notify('Устгах шалтгаанаа бичнэ үү.');
     const button=document.getElementById('confirmInvoiceDeleteBtn');if(button){button.disabled=true;button.textContent='Устгаж байна...';}
     const operationToken='invoice-delete:'+crypto.randomUUID(),storeId=activeStoreId(),companyId=company.id;
     window.__nayadCriticalOperation=operationToken;
     let remoteComplete=false,storageCleanupFailed=false;
     try{
-      const {data:result,error}=await sb().rpc('delete_invoice_with_history',{p_invoice_id:invoiceId});
+      const {data:result,error}=review
+        ?await sb().rpc('review_invoice',{p_store:storeId,p_invoice:invoiceId,p_action:'remove',p_reason:reason})
+        :await sb().rpc('delete_invoice_with_history',{p_invoice_id:invoiceId});
       if(error)throw error;
       remoteComplete=true;
       const row=Array.isArray(result)?result[0]:result;
-      const paths=[...(Array.isArray(row?.storage_paths)?row.storage_paths:[]),...(Array.isArray(invoice.image_paths)?invoice.image_paths:[]),invoice.image_path].filter(Boolean);
+      const paths=review?[]:[...(Array.isArray(row?.storage_paths)?row.storage_paths:[]),...(Array.isArray(invoice.image_paths)?invoice.image_paths:[]),invoice.image_path].filter(Boolean);
       try{await removeInvoiceStoragePaths(paths);}catch(error){storageCleanupFailed=true;console.warn('Deleted invoice image cleanup:',error);}
+      window.NayadStatement?.invalidate?.();
+      if(activeStoreId()!==storeId)return;
       removeInvoiceFromLocalState(invoiceId);
       resetInvoiceDeleteUi();close();
       try{await window.__nayadStartCloudSync?.({reason:'invoice-deleted',force:true});}catch(error){console.warn('Invoice delete refresh:',error);}
       if(String(activeStoreId()||'')===String(storeId||'')&&companyById(companyId))window.company(companyId);
       else try{render();}catch(_){ }
-      notify(storageCleanupFailed?'Падаан устлаа. Зарим зургийг цэвэрлэхэд алдаа гарлаа.':'Падаан болон холбогдох түүх устгагдлаа.');
+      notify(review?'Падааныг өглөгөөс хаслаа. Эзэн хянах боломжтой.':storageCleanupFailed?'Падаан устлаа. Зарим зургийг цэвэрлэхэд алдаа гарлаа.':'Падаан болон холбогдох түүх устгагдлаа.');
     }catch(error){
       console.error('Invoice delete:',error);
       notify(error?.message||'Падаан устгахад алдаа гарлаа.');
