@@ -112,7 +112,15 @@
 
   function loanCard(loan){
     const next=nextInstallment(loan),overdue=next&&next.due_date<today();
-    return `<div class="loanSwipe" data-loan="${esc(loan.id)}"><div class="loanSwipeActions" inert><button type="button" data-loan-edit="${esc(loan.id)}">Засах</button><button type="button" data-loan-delete="${esc(loan.id)}">Устгах</button></div><article class="loanCard ${overdue?'overdue':''}" role="button" tabindex="0" onclick="showLoanDetails('${esc(loan.id)}')"><button type="button" class="loanMore" onclick="event.stopPropagation();NayadLoanActions.toggle(this.closest('.loanSwipe'))" aria-label="Зээлийн үйлдлүүд" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="loanCardTop"><span class="loanAvatar loanNeutralIcon" aria-label="${loanIcons[iconKey(loan)][0]}">${iconSvg(iconKey(loan))}</span><span class="loanCardName"><b>${esc(loan.lender_name)}</b>${loan.loan_name&&loan.loan_name.trim()!==loan.lender_name.trim()?`<small>${esc(loan.loan_name)}</small>`:''}</span><span class="loanBalance">${outstandingPrincipal(loan)===null?`<b>${amount(pendingRows(loan).reduce((s,r)=>s+Number(r.total_amount)-Number(r.paid_amount||0),0))}</b><small>Үлдсэн төлөх дүн</small>`:`<b>${amount(outstandingPrincipal(loan))}</b><small>Нийт үлдэгдэл</small>`}</span></div>${next&&!loan.manually_closed?`<div class="loanDue"><span class="loanDueInfo"><small>Дараагийн төлөлт</small><b class="${overdue?'redText':''}">${amount(next.total_amount)}</b><em>${dateLabel(next.due_date)} · ${esc(dueText(next.due_date))}</em></span></div>`:`<div class="loanDue"><b class="greenText">${loan.manually_closed?'Хаасан':'Бүрэн төлөгдсөн'}</b></div>`}</article></div>`;
+    const id=esc(loan.id);
+    return `<article class="loanCard ${overdue?'overdue':''}" data-loan="${id}">
+      <button type="button" class="loanToggle" aria-expanded="false" aria-controls="loan-tools-${id}"><span class="loanCardTop"><span class="loanAvatar loanNeutralIcon" aria-label="${loanIcons[iconKey(loan)][0]}">${iconSvg(iconKey(loan))}</span><span class="loanCardName"><b>${esc(loan.lender_name)}</b>${loan.loan_name&&loan.loan_name.trim()!==loan.lender_name.trim()?`<small>${esc(loan.loan_name)}</small>`:''}</span><span class="loanBalance">${outstandingPrincipal(loan)===null?`<b>${amount(pendingRows(loan).reduce((s,r)=>s+Number(r.total_amount)-Number(r.paid_amount||0),0))}</b><small>Үлдсэн төлөх дүн</small>`:`<b>${amount(outstandingPrincipal(loan))}</b><small>Нийт үлдэгдэл</small>`}</span></span>${next&&!loan.manually_closed?`<span class="loanDue"><span class="loanDueInfo"><small>Дараагийн төлөлт</small><b class="${overdue?'redText':''}">${amount(next.total_amount)}</b><em>${dateLabel(next.due_date)} · ${esc(dueText(next.due_date))}</em></span></span>`:`<span class="loanDue"><b class="greenText">${loan.manually_closed?'Хаасан':'Бүрэн төлөгдсөн'}</b></span>`}</button>
+      <div class="loanTools" id="loan-tools-${id}" hidden>
+        <button type="button" data-loan-details="${id}">Дэлгэрэнгүй</button>
+        <button type="button" data-loan-edit="${id}" aria-label="Засах" title="Засах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1zM14 6l4 4"/></svg></button>
+        <button type="button" data-loan-delete="${id}" aria-label="Устгах" title="Устгах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
+      </div>
+    </article>`;
   }
 
   function overlay(){return document.getElementById('loanFormOverlay');}
@@ -327,8 +335,6 @@
     #app .loanSummary b{font-size:clamp(8px,10cqi,14px);line-height:1.2;margin-top:5px;white-space:nowrap;overflow-wrap:normal;letter-spacing:-.3px}
     #app .loanSummaryGrid+.paymentSectionTitle{margin:8px 0;min-height:0;font-size:10px}
     #app .loanList{gap:6px}
-    #app .loanSwipe{margin:0;border-radius:13px}
-    #app .loanSwipe .loanCard{padding:9px 36px 9px 10px;border-radius:13px}
     #app .loanCardTop{grid-template-columns:30px minmax(0,1fr) auto;gap:7px}
     #app .loanAvatar{width:30px;height:30px;font-size:13px}
     #app .loanCardName b{font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -350,25 +356,20 @@
       #app .loanSummary{min-height:68px}
       #app .loanSummary small{font-size:10px}
       #app .loanSummary b{font-size:16px}
-      #app .loanSwipe .loanCard{padding:10px 48px 10px 14px}
       #app .loanMore{right:8px;top:7px}
       #app .loanCardName b,#app .loanBalance b{font-size:14px}
       #app .loanDueInfo small,#app .loanDueInfo em,#app .loanBalance small,#app .loanCardName small{font-size:10px}
     }
 
     #app .loanList{gap:0}
-    #app .loanSwipe{border-radius:0;border-bottom:1px solid var(--line,#e6e6e2);margin:0}
-    #app .loanSwipe:last-child{border-bottom:0}
-    #app .loanSwipe .loanCard{border:0;border-radius:0;box-shadow:none;background:var(--bg,#f7f7f4);padding:10px 36px 10px 0}
     #app .loanCardTop{grid-template-columns:32px minmax(0,1fr) auto;gap:7px}
     #app .loanNeutralIcon{width:32px;height:32px;border-radius:50%;background:var(--surface-2,#eeefeb);color:var(--muted,#7d807a)}
     .loanNeutralIcon svg,.loanIconPicker svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-    #app .loanSwipe .loanDue{margin:2px 0 0 39px;padding:0;border:0;display:block}
+    #app .loanCard .loanDue{margin:2px 0 0 39px;padding:0;border:0;display:block}
     #app .loanDueInfo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}
     #app .loanDueInfo b{grid-column:1;grid-row:1;margin:0}
     #app .loanDueInfo small{grid-column:1;grid-row:2}
     #app .loanDueInfo em{grid-column:2;grid-row:1/3;text-align:right;overflow-wrap:anywhere}
-    html.nightMode #app .loanSwipe .loanCard{background:var(--bg,#191917)}
   `;document.head.appendChild(style);
 
   const basePayments=window.payments;
