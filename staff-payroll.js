@@ -177,9 +177,12 @@
       catch(error){close();window.toast?.(error.message||'Чат нээгдсэнгүй. Дахин оролдоно уу.');}
       finally{button.disabled=false;}
     });
-    document.body.appendChild(button);
+    const theme=document.getElementById('quickTheme');
+    if(theme)theme.before(button);else document.body.appendChild(button);
     function update(){
-      button.hidden=!window.__nayadCan?.('staff','edit')||!app.getClientRects().length||getComputedStyle(app).display==='none'||!nav.querySelector('[data-page="home"].active');
+      const hidden=!window.__nayadCan?.('staff','edit')||!app.getClientRects().length||getComputedStyle(app).display==='none'||!nav.querySelector('[data-page="home"].active');
+      if(button.hidden!==hidden)button.hidden=hidden;
+      if(theme)return;
       const rect=nav.getBoundingClientRect();
       button.style.bottom=rect.top>innerHeight/2?Math.max(18,innerHeight-rect.top+18)+'px':'max(24px, env(safe-area-inset-bottom))';
     }

@@ -1,5 +1,5 @@
-// Refresh manager invoice deletion permissions and creator metadata.
-const CACHE = "nayad-v257";
+// Graphite and gold presentation refresh.
+const CACHE = "nayad-v258";
 
 const ASSETS = [
   "./night-mode.css?v=2",

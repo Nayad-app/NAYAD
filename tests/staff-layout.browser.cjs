@@ -5,8 +5,10 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  const page=await browser.newPage({viewport:{width:390,height:844}});await page.route('**/*',r=>r.abort());
  const style=fs.readFileSync('index.html','utf8').match(/<style>([\s\S]*?)<\/style>/)[1];await page.setContent('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+style+'</style></head><body></body></html>');
  await page.addStyleTag({content:fs.readFileSync('responsive-layout.css','utf8')});
+ await page.addStyleTag({content:fs.readFileSync('night-mode.css','utf8')});
  await page.evaluate(()=>{
   const employees=[{id:'monthly',name:'Жишээ ажилтан урт нэртэй',phone:'12345678',wage_type:'monthly',monthly_salary:1500000,pay_days:[],daily_hours:9},{id:'hourly',name:'Бат',phone:'87654321',wage_type:'hourly',hourly_rate:7000,pay_days:[10,25],daily_hours:9}];
+  window.__nayadCan=(area,action)=>area==="staff"&&action==="edit";
   window.__nayadActiveStore={id:'synthetic',name:'Жишээ дэлгүүр'};
   window.nayadSupabase={from(table){const q={select(){return q},eq(){return q},gte(){return q},lt(){return q},order(){return q},maybeSingle(){return Promise.resolve({data:null})},then(fn){return Promise.resolve({data:table==='staff_employees'?employees:[]}).then(fn)}};return q},async rpc(){return {data:{}}}};
  });

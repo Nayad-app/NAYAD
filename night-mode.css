@@ -65,3 +65,53 @@ html.nightMode:root {
   html.nightMode:root #app .homeStats .red b{color:var(--red)}
   html.nightMode:root .homeDebtCard .amount{color:color-mix(in srgb,var(--home-risk-color,var(--text)) 55%,white 45%)!important}
 }
+
+/* Graphite and gold, both themes. Keep the per-store canvas. */
+@media screen {
+  html:root:not(.nightMode){--yellow:#ffc233;--yellow-soft:#fff4d6;--surface:#fff;--surface-2:#f2f3f5;--line:#e3e5e8;--muted:#60646b;--green-soft:#e2f5e9}
+  html.nightMode:root{--bg:#1b1c1f;--surface:#26282c;--surface-2:#32353a;--text:#efefed;--muted:#b8bbc1;--line:#46494e;--yellow:#ffc044;--yellow-soft:#40351f;--red:#ff9991;--green:#84d8af}
+  html.nightMode #app>header,html.nightMode #app>.bottom{background:#202125; border-color:#393a3f}
+  #app header .profileHeader{gap:1px;align-items:center}
+  #app header .profileHeader>button{width:clamp(36px,10vw,44px);height:44px;padding:6px;display:grid;place-items:center;flex:none}
+  #app header .profileHeader>button[hidden]{display:none}
+  #app header #invoiceCartButton{order:-1}
+  #app header #storeBackgroundButton span{width:21px;height:21px}
+  #app header #staffChatShortcut,#app header #quickTheme{position:static;background:transparent;color:var(--text);box-shadow:none;border:0}
+  #app header :is(#quickTheme,#staffChatShortcut) svg{width:23px;height:23px}
+  html.nightMode #app header #quickTheme{color:var(--yellow)}
+  #app #content .homeStats,html:root .profileMenuDrawer .profileMenuUpgrade{
+    background:#25262a radial-gradient(circle at 113% 130%,transparent 32%,#e7ad37 32.15%,transparent 32.45%,transparent 36%,#e7ad37 36.15%,transparent 36.45%,transparent 40%,#e7ad37 40.15%,transparent 40.45%) right top/36% 56% no-repeat;
+    color:#fafafa;border:1px solid #404247;box-shadow:0 5px 14px #14171d10
+  }
+  html:root .profileMenuDrawer .profileMenuUpgrade :is(b,span,svg){color:inherit}
+  html:root .profileMenuDrawer .profileMenuUpgrade .profileMenuUpgradeIcon{color:#ffc338;background:transparent}
+  #app #content .homeStats{padding:12px;gap:6px;border-radius:19px}
+  #app #content .homeStats .stat{background:transparent;color:white;border:0;padding:6px;min-width:0}
+  #app #content .homeStats .stat small{color:#eaebee;font-weight:500;font-size:clamp(10px,2.7vw,13px)}
+  #app #content .homeStats .stat b{color:#fff;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+  #app #content .homeStats .statIcon{stroke:#ffcb58;grid-row:1}
+  #app #content .homeStats .homeTotalStat{grid-column:1/-1;grid-template-columns:22px 1fr;order:-1;border-bottom:1px solid #ffffff38;padding:4px 0 12px}
+  #app #content .homeStats .homeTotalStat b{grid-column:1/-1;grid-row:2;text-align:left;font-size:clamp(22px,6.5vw,32px);margin-top:5px}
+  #app #content .homeStats .homeTotalStat small{font-size:13px}
+  #app #content .homeStatButton{container-type:inline-size;grid-template-columns:19px 1fr}
+  #app #content .homeStatButton b{grid-column:1/-1;font-size:clamp(12px,10cqi,19px)}
+  #app #content .homeStatButton:active{background:#ffffff18}
+  #app #content .contactCallButton{background:var(--green-soft);color:#147343}
+  html.nightMode #app #content .contactCallButton{color:var(--green)}
+  #app #content .contactListMain[data-zero=true] .contactListDebt{color:var(--muted)}
+  #app #content .loanSummaryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #app #content .loanSummary{padding:12px;border-radius:16px}
+  #app #content .loanSummary small{font-size:11px;min-height:0}
+  #app #content .loanSummary b{font-size:clamp(12px,10cqi,19px);white-space:normal;overflow-wrap:anywhere}
+  #app #content .loanSummary:first-child{grid-column:1/-1;background:#26282c;color:white}
+  #app #content .loanSummary:first-child small{color:#e6e7ea;font-size:13px}
+  #app #content .loanSummary:first-child b{color:white;font-size:clamp(20px,7.8cqi,31px)}
+  #app #content .loanCard{padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+  html:root :is(.sheet,.salaryModal,.storeBackgroundPicker,.profileMenuDrawer,.staffShell .staffCard,.shareMembers,.sharePermissionRow,.nayadSubscriptionBenefits,.nrCard){border-color:var(--line)}
+  html.nightMode:root :is(.sheet,.profileMenuDrawer,.profileMenuUser,.salaryModal,.staffCard,.shareMembers,.sharePermissionRow,.nrCard,.storePickerItem:not(.active)){background:var(--surface);color:var(--text)}
+  html:root .modal .sheet{box-shadow:0 16px 50px #0003}
+  html:root :is(.primary,.staffSave,.nayadSubscriptionPrimary,.staffTabs button.active,.loanAddMini){background:var(--yellow);color:#191a1c;border-radius:14px}
+  html:root :is(.statementRow,.loanCard,.contactListDebt,.nrCard,.salaryModal){font-variant-numeric:tabular-nums}
+  html:root #app .bottom button.active{background:var(--yellow-soft);color:var(--text)}
+  html.nightMode:root #app .bottom button.active{color:var(--yellow)}
+}

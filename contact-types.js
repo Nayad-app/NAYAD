@@ -392,7 +392,7 @@
   function contactListRow(contact){
     const c=contact||{},type=validType(c.contactType),debt=Math.max(Number(c.debt)||0,0);
     const call=`<button type="button" class="contactCallButton" aria-label="${esc(c.name)}-ийн залгах дугаар сонгох" onclick="event.stopPropagation();showContactPhones(${Number(c.id)})" onkeydown="event.stopPropagation()">${contactCallIcon}</button>`;
-    return `<div class="contactListRow ${c.status==='inactive'?'inactive':''}" role="button" tabindex="0" onclick="company(${c.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();company(${c.id})}"><div class="contactListMain">${avatar(c)}<div class="contactListIdentity"><b>${esc(c.name)}</b><span class="contactListDebt">${window.money(debt)}</span></div>${call}</div></div>`;
+    return `<div class="contactListRow ${c.status==='inactive'?'inactive':''}" role="button" tabindex="0" onclick="company(${c.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();company(${c.id})}"><div class="contactListMain" data-zero="${debt===0}">${avatar(c)}<div class="contactListIdentity"><b>${esc(c.name)}</b><span class="contactListDebt">${window.money(debt)}</span></div>${call}</div></div>`;
   }
   const emptyList=message=>`<div class="contactListEmpty">${message}</div>`;
   let contactListType='all',contactListQuery='';
