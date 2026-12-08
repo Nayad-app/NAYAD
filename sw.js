@@ -1,5 +1,5 @@
-// Graphite and gold presentation refresh.
-const CACHE = "nayad-v258";
+// Tap to expand loan actions.
+const CACHE = "nayad-v259";
 
 const ASSETS = [
   "./night-mode.css?v=2",
@@ -43,12 +43,12 @@ const ASSETS = [
   "./invoice-cart.js?v=5",
   "./statement-search.js?v=1",
   "./payment-statement.js?v=22",
-  "./loans.js?v=13",
+  "./loans.js?v=14",
   "./loan-contract-schedule.js?v=2",
   "./loan-contract-editor.js?v=5",
-  "./loan-contract-editor.css?v=7",
+  "./loan-contract-editor.css?v=8",
   "./loan-payment.js?v=3",
-  "./loan-actions.js?v=1",
+  "./loan-actions.js?v=2",
   "./contact-types.js?v=35",
   "./company-label.js",
   "./member-permissions.js?v=3"
@@ -122,7 +122,7 @@ function patchDocument(html){
   patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=36");
   patched=patched.replace(/\.\/member-permissions\.js\?v=\d+/g,"./member-permissions.js?v=3");
   patched=patched.replace(/\.\/supplier-cloud\.js\?v=\d+/g,"./supplier-cloud.js?v=64");
-  patched=patched.replace(/\.\/loans\.js\?v=\d+/g,"./loans.js?v=13");
+  patched=patched.replace(/\.\/loans\.js\?v=\d+/g,"./loans.js?v=14");
   patched=injectScriptBefore(patched,"./invoice-cloud.js?v=81","./money-input.js?v=1");
   patched=patched.replace(/\.\/contact-types\.js\?v=\d+/g,"./contact-types.js?v=35");
   patched=injectScriptBefore(patched,"./store-switcher.js?v=69","./registration-onboarding.js?v=2");
@@ -143,7 +143,7 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./company-label.js","./subscription.js?v=6");
   patched=injectCloudRuntimeBeforeCloudModules(patched);
   patched=injectScriptAfter(patched,"./invoice-cloud.js?v=81","./payment-center.js?v=36");
-  patched=injectScriptAfter(patched,"./payment-center.js?v=36","./loans.js?v=13");
+  patched=injectScriptAfter(patched,"./payment-center.js?v=36","./loans.js?v=14");
   patched=injectScriptAfter(patched,"./payment-center.js?v=36","./invoice-cart.js?v=5");
   patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=35");
   patched=injectScriptAfter(patched,"./subscription.js?v=6","./member-permissions.js?v=3");
@@ -151,15 +151,16 @@ function patchDocument(html){
   patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=22');
   patched=injectScriptBefore(patched,"./payment-center.js?v=36","./payment-statement.js?v=22");
   patched=injectScriptBefore(patched,"./payment-statement.js?v=22","./statement-search.js?v=1");
-  patched=injectScriptBefore(patched,"./loans.js?v=13","./loan-contract-schedule.js?v=2");
+  patched=injectScriptBefore(patched,"./loans.js?v=14","./loan-contract-schedule.js?v=2");
   patched=patched.replace(/loan-contract-schedule\.js\?v=\d+/g,'loan-contract-schedule.js?v=2');
-  patched=injectScriptAfter(patched,"./loans.js?v=13","./loan-contract-editor.js?v=5");
-  if(!patched.includes('./loan-contract-editor.css'))patched=patched.replace('</head>','<link rel="stylesheet" href="./loan-contract-editor.css?v=7"></head>');
+  patched=injectScriptAfter(patched,"./loans.js?v=14","./loan-contract-editor.js?v=5");
+  if(!patched.includes('./loan-contract-editor.css'))patched=patched.replace('</head>','<link rel="stylesheet" href="./loan-contract-editor.css?v=8"></head>');
   patched=patched.replace(/loan-contract-editor\.js\?v=\d+/g,'loan-contract-editor.js?v=5');
-  patched=patched.replace(/loan-contract-editor\.css\?v=\d+/g,'loan-contract-editor.css?v=7');
+  patched=patched.replace(/loan-contract-editor\.css\?v=\d+/g,'loan-contract-editor.css?v=8');
   patched=patched.replace(/loan-payment\.js\?v=\d+/g,'loan-payment.js?v=3');
   patched=injectScriptAfter(patched,"./loan-contract-editor.js?v=5","./loan-payment.js?v=3");
-  patched=injectScriptAfter(patched,"./loan-payment.js?v=3","./loan-actions.js?v=1");
+  patched=patched.replace(/loan-actions\.js\?v=\d+/g,'loan-actions.js?v=2');
+  patched=injectScriptAfter(patched,"./loan-payment.js?v=3","./loan-actions.js?v=2");
   patched=patched.replace(/\.\/render\.js(?:\?v=\d+)?(?=")/g,"./render.js?v=2");
   patched=injectScriptBefore(patched,"./payment-center.js?v=36","./reports.js?v=4");
   return patched;

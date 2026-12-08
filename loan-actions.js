@@ -2,7 +2,17 @@
  'use strict';const B=window.NayadLoanEditorBridge;if(!B)return;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let root=null,ctx=null,busy=false,focus=null;
- function toggle(el,open){if(!el)return;const next=open??!el.classList.contains('revealed');document.querySelectorAll('.loanSwipe.revealed').forEach(x=>{x.classList.remove('revealed');x.querySelector('.loanSwipeActions').inert=true;x.querySelector('.loanMore')?.setAttribute('aria-expanded','false');});el.classList.toggle('revealed',next);el.querySelector('.loanSwipeActions').inert=!next;el.querySelector('.loanMore')?.setAttribute('aria-expanded',String(next));}
+ function toggle(card){
+  const tools=card.querySelector('.loanTools'),expand=tools.hidden;
+  document.querySelectorAll('.loanCard .loanTools:not([hidden])').forEach(panel=>{
+   panel.hidden=true;
+   panel.closest('.loanCard').querySelector('.loanToggle').setAttribute('aria-expanded','false');
+  });
+  if(expand){
+   tools.hidden=false;
+   card.querySelector('.loanToggle').setAttribute('aria-expanded','true');
+  }
+ }
  function close(){if(busy)return;root?.remove();root=null;ctx=null;document.body.classList.remove('loanFormOpen');focus?.focus?.();}
  function open(action,id,rowId){
   if(busy||!B.canManage())return;const loan=B.find(id),row=loan?.installments.find(x=>String(x.id)===String(rowId));if(!loan)return;
@@ -25,10 +35,14 @@
    busy=false;close();await B.sync();window.render?.();window.toast?.(cleanupFailed?'Зээл устсан. Хавсралтын файлыг цэвэрлэхэд алдаа гарлаа.':'Өөрчлөлт хадгалагдлаа.');
   }catch(e){error(e.message||'Алдаа гарлаа.');}finally{busy=false;root?.querySelectorAll('button,input').forEach(n=>n.disabled=false);if(window.__nayadCriticalOperation==='loan-action')delete window.__nayadCriticalOperation;}
  }
- let gesture=null,suppressUntil=0;
- document.addEventListener('pointerdown',e=>{const el=e.target.closest('.loanSwipe');if(el&&e.pointerType!=='mouse'&&!e.target.closest('button'))gesture={el,x:e.clientX,y:e.clientY};});
- document.addEventListener('pointerup',e=>{if(!gesture)return;const g=gesture;gesture=null;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){toggle(g.el,dx<0);suppressUntil=Date.now()+400;}});
- document.addEventListener('pointercancel',()=>gesture=null);
- document.addEventListener('click',e=>{if(Date.now()<suppressUntil&&e.target.closest('.loanSwipe')){e.preventDefault();e.stopImmediatePropagation();return;}const edit=e.target.closest('[data-loan-edit]'),del=e.target.closest('[data-loan-delete]');if(edit){toggle(edit.closest('.loanSwipe'),false);window.showLoanEdit?.(edit.dataset.loanEdit);}if(del)open('delete',del.dataset.loanDelete);},true);
- window.NayadLoanActions={open,close,toggle};
+ document.addEventListener('click',event=>{
+  const button=event.target.closest('.loanCard button');
+  if(!button)return;
+  const card=button.closest('.loanCard');
+  if(button.matches('.loanToggle'))toggle(card);
+  else if(button.hasAttribute('data-loan-details'))window.showLoanDetails(card.dataset.loan);
+  else if(button.hasAttribute('data-loan-edit'))window.showLoanEdit?.(card.dataset.loan);
+  else if(button.hasAttribute('data-loan-delete'))open('delete',card.dataset.loan);
+ });
+ window.NayadLoanActions={open,close};
 })();
