@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v260";
+const CACHE = "nayad-v261";
 
 const ASSETS = [
   "./invoice-viewer.js?v=1",
@@ -41,7 +41,7 @@ const ASSETS = [
   "./supplier-cloud.js?v=64",
   "./reports.js?v=5",
   "./payment-center.js?v=36",
-  "./invoice-cart.js?v=6",
+  "./invoice-cart.js?v=7",
   "./statement-search.js?v=1",
   "./payment-statement.js?v=22",
   "./loans.js?v=14",
@@ -105,7 +105,7 @@ function patchDocument(html){
   html=html.replace(/\.\/staff-hub\.js\?v=\d+/g,"./staff-hub.js?v=5");
   html=html.replace(/\.\/staff-time\.js\?v=\d+/g,"./staff-time.js?v=2");
   html=html.replace(/\.\/staff-payroll\.js\?v=\d+/g,"./staff-payroll.js?v=16");
-  html=html.replace(/\.\/invoice-cart\.js\?v=\d+/g,"./invoice-cart.js?v=6");
+  html=html.replace(/\.\/invoice-cart\.js\?v=\d+/g,"./invoice-cart.js?v=7");
   let patched=html.replace(/\.\/oauth-fix\.js\?v=\d+/g,"./oauth-fix.js?v=45");
   patched=patched.replace(/\.\/app-state\.js\?v=\d+/g,"./app-state.js?v=39");
   patched=patched.replace(/\.\/money-input\.js\?v=\d+/g,"./money-input.js?v=1");
@@ -145,7 +145,7 @@ function patchDocument(html){
   patched=injectCloudRuntimeBeforeCloudModules(patched);
   patched=injectScriptAfter(patched,"./invoice-cloud.js?v=82","./payment-center.js?v=36");
   patched=injectScriptAfter(patched,"./payment-center.js?v=36","./loans.js?v=14");
-  patched=injectScriptAfter(patched,"./payment-center.js?v=36","./invoice-cart.js?v=6");
+  patched=injectScriptAfter(patched,"./payment-center.js?v=36","./invoice-cart.js?v=7");
   patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=36");
   patched=injectScriptAfter(patched,"./subscription.js?v=6","./member-permissions.js?v=4");
   patched=injectScript(patched,"./mobile-fix.js?v=46");

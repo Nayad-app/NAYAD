@@ -65,21 +65,32 @@
     const key=scope(),items=rows(),groups=new Map();
     for(const row of items){const id=String(row.c.id);if(!groups.has(id))groups.set(id,{c:row.c,rows:[]});groups.get(id).rows.push(row);}
     const total=items.reduce((s,r)=>s+Math.round(r.cash*100),0)/100;
-    window.sheet(`<div id="invoiceCartView"><div class="pcFormHeader"><h2>Падааны сагс</h2><button class="pcFormClose" type="button" aria-label="Хаах" id="cartClose">×</button></div><p class="sub cartCount">${groups.size} байгууллага · ${items.length} падаан</p><p class="cartSwipeHint"><span aria-hidden="true">‹</span> Зүүн тийш шударч сагснаас хасна</p><div class="cartList">${[...groups.values()].map(g=>`<section class="cartGroup"><h3>${esc(g.c.name)}</h3>${g.rows.map(r=>`<div class="cartRemoveWrap"><div class="cartItem" tabindex="0" aria-label="Зүүн тийш шударч сагснаас хасах"><div><b>${esc(r.i.no||'Дугааргүй')}</b><small>${esc(r.i.date||'')} · Төлөх ${esc(r.i.due_date||'—')}</small></div><strong>${money(r.cash)}</strong><svg class="cartRemoveChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></div><button type="button" class="cartRemoveAction" data-cart-remove="${esc(r.i.id)}" aria-label="Сагснаас хасах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg><span>Сагснаас<br>хасах</span></button></div>`).join('')}<div class="cartSubtotal"><span>Дүн: <b>${money(g.rows.reduce((s,r)=>s+Math.round(r.cash*100),0)/100)}</b></span><button type="button" class="primary" data-cart-pay="${esc(g.c.id)}" ${window.__nayadCan?.('payments','edit')?'':'disabled'}>Төлбөр бүртгэх</button></div></section>`).join('')||'<div class="card sub">Сагс хоосон байна. Нийлүүлэгчийн падааныг зүүн тийш шударч сагслаарай.</div>'}</div><div class="cartFooter"><span>Нийт</span><b>${money(total)}</b></div></div>`);
+    function renderGroup(group){
+      const {c,rows}=group;
+      const subtotal=rows.reduce((sum,row)=>sum+Math.round(row.cash*100),0)/100;
+      const single=rows.length===1;
+      const removeAttr=single?'data-cart-remove="'+esc(rows[0].i.id)+'"':'data-cart-choose aria-expanded="false"';
+      return `<section class="cartGroup"><h3>${esc(c.name)}</h3>
+        ${rows.map(({i,cash})=>`<div class="cartItem"><div><b>${esc(i.no||'Дугааргүй')}</b><small>${esc(i.date||'')} · Төлөх ${esc(i.due_date||'—')}</small></div><strong>${money(cash)}</strong></div>`).join('')}
+        <div class="cartSubtotal"><span>Дүн: <b>${money(subtotal)}</b></span>
+          <button type="button" class="primary" data-cart-pay="${esc(c.id)}" ${window.__nayadCan?.('payments','edit')?'':'disabled'}>Төлбөр бүртгэх</button>
+          <button type="button" class="cartTrash" ${removeAttr} aria-label="Сагснаас хасах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></button>
+        </div>
+        ${single?'':`<div class="cartChoices" hidden><p>Сагснаас хасах падаанаа сонгоно уу.</p>${rows.map(({i,cash})=>`<button type="button" data-cart-remove="${esc(i.id)}">${esc(i.no||'Дугааргүй')} · ${esc(i.date||'')} · ${money(cash)}</button>`).join('')}</div>`}
+      </section>`;
+    }
+    window.sheet(`<div id="invoiceCartView"><div class="pcFormHeader"><h2>Падааны сагс</h2><button class="pcFormClose" type="button" aria-label="Хаах" id="cartClose">×</button></div><p class="sub cartCount">${groups.size} байгууллага · ${items.length} падаан</p><div class="cartList">${[...groups.values()].map(renderGroup).join('')||'<div class="card sub">Сагс хоосон байна.</div>'}</div><div class="cartFooter"><span>Нийт</span><b>${money(total)}</b></div></div>`);
     const view=document.getElementById('invoiceCartView');view.dataset.scope=key;view.dataset.signature=signature();
     document.getElementById('cartClose').onclick=()=>window.closeSheet();
-    view.querySelectorAll('[data-cart-remove]').forEach(b=>{
-      b.onclick=()=>{if(key===scope())remove(b.dataset.cartRemove);};
-      const wrap=b.parentElement,row=wrap.querySelector('.cartItem');let start=null;
-      const reveal=on=>{if(on)view.querySelectorAll('.cartRemoveWrap.revealed').forEach(el=>{if(el!==wrap)el.classList.remove('revealed');});wrap.classList.toggle('revealed',on);};
-      row.addEventListener('touchstart',e=>{const t=e.touches[0];start={x:t.clientX,y:t.clientY};},{passive:true});
-      row.addEventListener('touchmove',e=>{if(!start)return;const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>12){start=null;return;}if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)*1.4)reveal(dx<0);},{passive:true});
-      row.addEventListener('touchcancel',()=>{start=null;reveal(false);});
-      row.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();reveal(true);b.focus();}if(e.key==='Escape'||e.key==='ArrowRight')reveal(false);});
-      b.addEventListener('focus',()=>reveal(true));
-      b.addEventListener('keydown',e=>{if(e.key==='Escape'){row.focus();reveal(false);}});
-      row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')start={x:e.clientX,y:e.clientY};});
-      row.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&start){if(Math.abs(e.clientX-start.x)>28)reveal(e.clientX<start.x);start=null;}});
+    view.querySelectorAll('[data-cart-choose]').forEach(button=>button.onclick=()=>{
+      const choices=button.closest('.cartGroup').querySelector('.cartChoices');
+      choices.hidden=!choices.hidden;
+      button.setAttribute('aria-expanded',String(!choices.hidden));
+    });
+    view.querySelectorAll('[data-cart-remove]').forEach(button=>button.onclick=async()=>{
+      if(key!==scope())return;
+      button.disabled=true;
+      if(!await remove(button.dataset.cartRemove))button.disabled=false;
     });
     view.querySelectorAll('[data-cart-pay]').forEach(b=>b.onclick=()=>{
       if(key!==scope()||!window.__nayadCan?.('payments','edit'))return;
@@ -151,22 +162,20 @@
   #invoiceCartView h2{font-size:22px!important;line-height:1.2;margin:0!important}
   #invoiceCartView .pcFormClose{font-size:26px!important;width:40px!important;height:40px!important;padding:4px!important}
   #invoiceCartView .cartCount{margin:0!important;padding:0 16px 3px;font-size:12px!important;flex-shrink:0}
-  #invoiceCartView .cartSwipeHint{margin:0!important;padding:0 16px 8px;font-size:11px!important;line-height:1.4;color:var(--muted,#777);flex-shrink:0}
-  #invoiceCartView .cartRemoveChevron{width:16px;height:16px;flex-shrink:0;color:var(--muted,#777)}
   #invoiceCartView .cartList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px}
   #invoiceCartView .cartGroup{margin:0!important;padding:9px 0!important;border:0;border-bottom:1px solid var(--line,#ddd);border-radius:0;background:transparent;box-shadow:none}
   #invoiceCartView .cartGroup h3{margin:0 0 3px!important;font-size:14px!important;line-height:1.25;overflow-wrap:anywhere}
-  #invoiceCartView .cartItem{display:flex;align-items:center;gap:6px;padding:5px 0!important;min-height:42px;font-size:12px!important;background:var(--surface,#fff);position:relative;z-index:1;transition:transform .18s ease;touch-action:pan-y}
+  #invoiceCartView .cartItem{display:flex;align-items:center;gap:6px;padding:5px 0!important;min-height:42px;font-size:12px!important;background:var(--surface,#fff);position:relative}
   #invoiceCartView .cartItem>div{flex:1;min-width:0}#invoiceCartView .cartItem b,#invoiceCartView .cartItem small{display:block;overflow-wrap:anywhere}
   #invoiceCartView .cartItem small{color:var(--muted);margin-top:3px;font-size:10px!important;line-height:1.3}
   #invoiceCartView .cartItem strong{white-space:nowrap;font-size:13px!important}
   #invoiceCartView .cartSubtotal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 0!important;font-size:12px!important}
-  #invoiceCartView .cartSubtotal>span{min-width:0;overflow-wrap:anywhere}#invoiceCartView .cartSubtotal button{flex-shrink:0;min-height:34px;padding:7px 10px!important;border-radius:8px;font-size:11px!important;width:auto!important}
+  #invoiceCartView .cartSubtotal>span{flex:1;min-width:0;overflow-wrap:anywhere}#invoiceCartView .cartSubtotal button{flex-shrink:0;min-height:44px;padding:7px 10px!important;border-radius:8px;font-size:11px!important;width:auto!important}
   #invoiceCartView .cartFooter{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line,#ddd);background:var(--surface,#fff);padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important;font-size:14px!important;position:relative;z-index:2}
   #invoiceCartView .cartFooter b{font-size:clamp(16px,4.7vw,21px)!important;white-space:nowrap;margin:0!important}
-  .cartRemoveWrap{position:relative;overflow:hidden}.cartRemoveWrap.revealed>.cartItem{transform:translateX(-88px)}
-  #invoiceCartView .cartRemoveAction{position:absolute;right:0;top:0;bottom:0;width:88px;min-height:44px;padding:3px!important;background:#dc3545;color:white;border-radius:0;display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px!important;line-height:1.2}
-  .cartRemoveAction svg{width:18px;height:18px;flex-shrink:0}.cartGroup button:disabled{opacity:.45}
+  #invoiceCartView .cartSubtotal .cartTrash{width:44px!important;height:44px;background:#c72e40;color:#fff;border:0;display:grid;place-items:center}
+  .cartTrash svg{width:20px;height:20px}.cartGroup button:disabled{opacity:.45}
+  #invoiceCartView .cartChoices button{display:block;width:100%;text-align:left;padding:10px;margin-block:4px;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:8px}
   html.nightMode .cartSwipeFront,html.nightMode #invoiceCartView .cartItem{background:#1d1d1b}
   `;document.head.append(style);
   window.NayadInvoiceCart={open,add,remove,settled,scope,refresh,sync:()=>loadShared(true)};

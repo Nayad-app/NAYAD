@@ -15,11 +15,13 @@ front.click();panel.querySelector('[aria-label="Сагслах"]').click();await
 assert(stored().includes('a'));assert.equal(calls.length,0);
 await cart.add('a');await cart.add('a');await cart.add('b');await cart.add('c');await cart.add('d');assert.equal(stored().length,3);assert.equal(calls.length,0);
 cart.open();assert.equal(w.document.querySelectorAll('.cartGroup').length,2);assert.match(w.document.querySelector('.cartFooter').textContent,/600/);
-// Cart removal requires an explicit action after swipe; original invoice stays unchanged.
-let removeButton=w.document.querySelector('[data-cart-remove="b"]'),removeWrap=removeButton.parentElement,cartRow=removeWrap.querySelector('.cartItem');
-const cartTouch=(type,x,y)=>{const e=new w.Event(type,{bubbles:true});Object.defineProperty(e,'touches',{value:[{clientX:x,clientY:y}]});cartRow.dispatchEvent(e);};
-cartTouch('touchstart',180,100);cartTouch('touchmove',175,155);assert(!removeWrap.classList.contains('revealed'));
-cartTouch('touchstart',180,100);cartTouch('touchmove',80,102);assert(removeWrap.classList.contains('revealed'));assert(stored().includes('b'));assert.equal(calls.length,0);
+const singleTrash=w.document.querySelector('[data-cart-pay="2"]').nextElementSibling;
+assert.equal(singleTrash.dataset.cartRemove,'c');singleTrash.click();await flush();
+assert(!stored().includes('c'));await cart.add('c');cart.open();
+const chooser=w.document.querySelector('[data-cart-pay="1"]').nextElementSibling;
+const choices=chooser.closest('.cartGroup').querySelector('.cartChoices');
+assert(choices.hidden);chooser.click();assert(!choices.hidden);assert(stored().includes('b'));
+const removeButton=choices.querySelector('[data-cart-remove="b"]');
 w.document.querySelector('.cartList').scrollTop=80;removeButton.click();await flush();assert(!stored().includes('b'));assert.equal(cs[0].invoices.length,3);assert.equal(cs[0].invoices[1].amount,200);assert.equal(cs[0].invoices[1].paid,0);assert.equal(calls.length,0);assert.equal(w.document.querySelector('.cartList').scrollTop,80);
 assert.match(w.document.querySelector('.cartFooter').textContent,/400/);await cart.add('b');cart.open();
 // Persist across module reinitialization; isolated users and stores.
