@@ -46,5 +46,6 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?process.
  }
  await page.evaluate(()=>document.documentElement.classList.remove('nightMode'));
  assert.equal(await page.locator('.secondary').first().evaluate(e=>getComputedStyle(e).color),'rgb(23, 23, 23)');
+ await require('./invoice-viewer-mouse.cjs')(browser);
  await browser.close();console.log('PASS: night controls contrast >=4.5 across 8 module fixtures, 3 widths, 6 canvases; light mode retained');
 })().catch(e=>{console.error(e);process.exit(1)});
