@@ -1,7 +1,7 @@
 /* Section URLs contain navigation only, never customer or financial data. */
 (function(){
   'use strict';
-  const paths={home:'/nuur',companies:'/hariltsagch',payments:'/tulbur',loans:'/zeel'};
+  const paths={home:'/nuur',companies:'/hariltsagch',payments:'/tulbur',loans:'/zeel',reports:'/tailan'};
   const storePath='/delguur_solih';
   const invoiceAt=()=>{const m=location.pathname.match(/^\/padaan\/([a-zA-Z0-9_-]+)\/?$/);return m?m[1]:null;};
   const contactPaths={picker:'/hariltsagch_nemeh',person:'/huvi_hun_burtgeh',organization:'/baiguullaga_burtgeh'};

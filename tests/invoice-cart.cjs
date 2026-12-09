@@ -9,16 +9,10 @@ w.eval('function payment(){} function payments(){} function reports(){} function
 const cart=w.NayadInvoiceCart,el=id=>w.document.getElementById(id),stored=()=>[...server.values()].filter(r=>r.store_id===w.__nayadActiveStoreId).map(r=>r.invoice_id);
 await cart.sync();
 assert.equal(el('invoiceCartButton').nextElementSibling.id,'storeBackgroundButton');
-// Horizontal swipe reveals; vertical movement keeps page scrolling, and swipe click does not open details.
-const front=w.document.querySelector('[data-cart-invoice]'),wrap=front.parentElement;
-const touch=(type,x,y)=>{const e=new w.Event(type,{bubbles:true});Object.defineProperty(e,'touches',{value:[{clientX:x,clientY:y}]});front.dispatchEvent(e);};
-touch('touchstart',160,100);touch('touchmove',70,103);assert(wrap.classList.contains('revealed'));front.click();assert(!wrap.classList.contains('revealed'));
-touch('touchstart',160,100);touch('touchmove',155,160);assert(!wrap.classList.contains('revealed'));
-// Clicking the visible chevron must not open invoice details or add a payment.
-let detailClicks=0;front.addEventListener('click',()=>detailClicks++);
-const toggle=front.querySelector('.cartRevealToggle');assert(toggle);toggle.click();assert(wrap.classList.contains('revealed'));assert.equal(toggle.getAttribute('aria-expanded'),'true');assert.equal(detailClicks,0);assert.equal(stored().length,0);
-toggle.click();assert(!wrap.classList.contains('revealed'));assert.equal(toggle.getAttribute('aria-expanded'),'false');
-toggle.click();wrap.querySelector('.cartSwipeAction').click();await flush();assert(stored().includes('a'));assert(!wrap.classList.contains('revealed'));assert.equal(calls.length,0);assert.equal(detailClicks,0);
+const front=w.document.querySelector('[data-cart-invoice]'),panel=front.nextElementSibling;
+assert(panel.hidden);front.click();assert(!panel.hidden);front.click();assert(panel.hidden);
+front.click();panel.querySelector('[aria-label="Сагслах"]').click();await flush();
+assert(stored().includes('a'));assert.equal(calls.length,0);
 await cart.add('a');await cart.add('a');await cart.add('b');await cart.add('c');await cart.add('d');assert.equal(stored().length,3);assert.equal(calls.length,0);
 cart.open();assert.equal(w.document.querySelectorAll('.cartGroup').length,2);assert.match(w.document.querySelector('.cartFooter').textContent,/600/);
 // Cart removal requires an explicit action after swipe; original invoice stays unchanged.

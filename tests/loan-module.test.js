@@ -66,11 +66,11 @@ assert.equal(preservedHistory[0].due_date,'2026-03-31');
 assert.equal(Math.round(preservedHistory.reduce((sum,row)=>sum+row.principal_amount,0)),11000000,'rebuilt installments must repay only the principal that remains after paid history');
 
 const navOrder=[...indexSource.matchAll(/class="nav(?: active)?" data-page="([^"]+)"/g)].map(match=>match[1]);
-assert.deepEqual(navOrder,['home','companies','payments','loans']);
+assert.deepEqual(navOrder,['home','companies','payments','loans','reports']);
 assert.match(indexSource,/>Харилцагч<\/button>/);
 assert.match(indexSource,/>Зээл<\/button>/);
 assert.match(renderSource,/page==='loans'/);
-assert.match(profileSource,/Тайлан/,'reports must move into the hamburger drawer');
+assert.match(indexSource,/>Тайлан<\/button>/);
 assert.match(source,/loanGalleryInput[^>]*multiple/,'phone gallery must support selecting many images');
 assert.match(source,/loanPdfInput[^>]*multiple/,'contract PDFs must be accepted');
 assert.match(source,/createSignedUrl\(doc\.storage_path,600\)/,'private contracts must use short-lived signed URLs');

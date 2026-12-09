@@ -1,7 +1,7 @@
 /* Invoice planning cart: Shared server-backed selection per store; signed-in account scopes pending requests. */
 (()=>{
   if(window.NayadInvoiceCart)return;
-  const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h3l3 12h11l3-9H6M9 19h.01M18 19h.01" stroke-linecap="round"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
+  const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5h2.2q.7 0 .9.8l2.8 10q.2.9 1.2.9l9.1-.6q1.1-.1 1.4-1.3l1.7-7.1q.2-.9-.8-.9L5.5 5M7 10h13M11 6l1 8.7M16.5 6l-.7 8.5M9 15.3q-2.1 2.5.4 2.5h9"/><circle cx="10" cy="20.6" r="1.2"/><circle cx="18" cy="20.6" r="1.2"/></svg>';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=n=>new Intl.NumberFormat('mn-MN',{maximumFractionDigits:2}).format(n)+' ₮';
   const companies=()=>window.__nayadState?.read()?.companies||[];
@@ -90,22 +90,46 @@
   function signature(){return JSON.stringify(rows().map(r=>[r.c.id,r.c.name,r.i.id,r.i.no,r.i.date,r.i.due_date,r.cash]));}
   function decorate(row){
     if(row.dataset.cartReady)return;
-    const id=row.dataset.cartInvoice,item=find(id);if(!item||!valid(item.i))return;
-    row.dataset.cartReady='1';const wrap=document.createElement('div');wrap.className='cartSwipe';row.before(wrap);wrap.append(row);row.classList.add('cartSwipeFront');
-    const action=document.createElement('button');action.type='button';action.className='cartSwipeAction';action.innerHTML=icon+'<span>Сагслах</span>';action.setAttribute('aria-label','Падаан сагслах');wrap.append(action);
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='cartRevealToggle';toggle.setAttribute('aria-label','Сагслах товч харуулах');toggle.setAttribute('aria-expanded','false');toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';row.append(toggle);
-    const reveal=open=>{wrap.classList.toggle('revealed',open);toggle.setAttribute('aria-expanded',String(open));};
-    toggle.onclick=e=>{e.preventDefault();e.stopPropagation();if(!wrap.classList.contains('cartDisabled'))reveal(!wrap.classList.contains('revealed'));};
-    toggle.addEventListener('keydown',e=>e.stopPropagation());
-    action.onclick=e=>{e.stopPropagation();add(id);reveal(false);};
-    // A keyboard-accessible action is reachable by Tab; touch reveal never blocks vertical scroll.
-    let start=null,dragged=false;
-    row.addEventListener('touchstart',e=>{const t=e.touches[0];start={x:t.clientX,y:t.clientY};dragged=false;},{passive:true});
-    row.addEventListener('touchmove',e=>{if(!start)return;const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>12){start=null;return;}if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)*1.4){dragged=true;reveal(dx<0);}},{passive:true});
-    row.addEventListener('click',e=>{if(e.target.closest?.('.cartRevealToggle'))return;if(dragged||wrap.classList.contains('revealed')){e.stopImmediatePropagation();e.preventDefault();reveal(false);dragged=false;}},true);
-    row.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();reveal(true);action.focus();}});
-    action.addEventListener('focus',()=>reveal(true));
-    const badge=document.createElement('small');badge.className='cartAdded';badge.textContent='Сагсанд орсон';row.append(badge);
+    const id=row.dataset.cartInvoice, item=find(id);
+    if(!item)return;
+    row.dataset.cartReady='1';
+    row.setAttribute('aria-expanded','false');
+    const wrap=document.createElement('div');
+    wrap.className='invoiceDisclosure';
+    row.before(wrap);
+    wrap.append(row);
+    const panel=document.createElement('div');
+    panel.className='invoicePanel';
+    panel.hidden=true;
+    wrap.append(panel);
+    const invoice=item.i;
+    const info=document.createElement('div');
+    info.textContent='Төлөх хугацаа · '+(invoice.effective_due_date||invoice.due_date||'—')+'　 Төлсөн дүн · '+money(invoice.paid||0);
+    panel.append(info);
+    const actions=document.createElement('div');
+    actions.className='invoicePanelActions';
+    panel.append(actions);
+    function button(label,markup,run,kind){
+      const b=document.createElement('button');
+      b.type='button'; b.className=kind||'secondary';
+      b.setAttribute('aria-label',label); b.title=label;
+      b.innerHTML=markup;
+      b.onclick=run;
+      actions.append(b);
+    }
+    if(invoice.image_count||invoice.image_url||invoice.image_urls?.length)button('Зураг үзэх','Зураг үзэх',()=>window.viewInvoiceImages(id));
+    if(valid(invoice))button('Сагслах',icon,()=>add(id),'primary');
+    if((invoice.status||'confirmed')==='confirmed'&&window.__nayadCan?.('invoices','edit'))button('Падаан засах','✎',()=>window.editConfirmedInvoice(id));
+    if(window.__nayadCanDeleteInvoice?.(id))button('Падаан устгах','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>',()=>window.showInvoiceDeleteConfirm(id),'invoiceDeleteButton');
+    if(invoice.note||invoice.paid||invoice.discount_percent)button('Дэлгэрэнгүй','Дэлгэрэнгүй',()=>window.showInvoiceDetails(id));
+    row.onclick=()=>{
+      const open=panel.hidden;
+      document.querySelectorAll('.invoiceDisclosure .invoicePanel').forEach(other=>{
+        other.hidden=true; other.previousElementSibling.setAttribute('aria-expanded','false');
+      });
+      panel.hidden=!open; row.setAttribute('aria-expanded',String(open));
+    };
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};
   }
   function refresh(){
     resetScope();loadShared();
@@ -113,10 +137,11 @@
     if(color&&!button){button=document.createElement('button');button.type='button';button.id='invoiceCartButton';button.innerHTML=icon+'<i></i>';button.onclick=open;color.before(button);}
     const access=!!scope()&&allowed(),selected=ids();
     if(button){button.hidden=!access;const count=access?rows().length:0,label=`Падааны сагс, ${count} падаан`;if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);const badge=button.querySelector('i');if(badge.textContent!==String(count))badge.textContent=String(count);badge.hidden=!count;}
-    document.querySelectorAll('[data-cart-invoice]').forEach(row=>{if(access)decorate(row);const wrap=row.closest('.cartSwipe');if(wrap){wrap.classList.toggle('cartDisabled',!access);const badge=row.querySelector('.cartAdded');if(badge)badge.hidden=!access||!selected.has(row.dataset.cartInvoice);}});
+    document.querySelectorAll('[data-cart-invoice]').forEach(row=>{if(access)decorate(row);const panel=row.nextElementSibling;if(panel?.classList.contains('invoicePanel')){const b=panel.querySelector('[aria-label="Сагслах"]');if(b){b.hidden=!access;b.disabled=selected.has(row.dataset.cartInvoice);}}});
     const view=document.getElementById('invoiceCartView');if(view){if(!access||view.dataset.scope!==scope()){window.closeSheet();view.remove();}else if(view.dataset.signature!==signature()){const top=view.querySelector('.cartList')?.scrollTop||0;open();document.querySelector('#invoiceCartView .cartList').scrollTop=top;}}
   }
   const style=document.createElement('style');style.textContent=`
+  .invoiceDisclosure{margin:8px 0;border:1px solid var(--line);border-radius:14px;padding:0 10px;background:var(--surface)}.invoicePanel{padding:12px 0;font-size:12px;border-top:1px solid var(--line)}.invoicePanelActions{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.invoicePanelActions button{min-width:42px;min-height:42px}.invoicePanelActions svg{width:20px;height:20px}.invoicePanelActions button:disabled{opacity:.5}
   #invoiceCartButton{margin-left:auto;position:relative;flex-shrink:0;width:40px;height:44px;padding:8px;background:transparent;color:var(--text,#171717);border:0}#invoiceCartButton[hidden]{display:none}#invoiceCartButton svg{width:24px;height:24px}#invoiceCartButton i{position:absolute;top:0;right:0;background:#ffc000;color:#111;border-radius:20px;min-width:17px;padding:2px;font:700 10px sans-serif}
   .cartSwipe{position:relative;overflow:hidden;border-bottom:1px solid var(--line,#ddd)}.cartSwipeFront{position:relative;z-index:1;background:var(--surface,#fff);transition:transform .18s ease;touch-action:pan-y;margin:0!important}.cartSwipe.revealed>.cartSwipeFront{transform:translateX(-84px)}.cartSwipeAction{position:absolute;right:0;top:0;bottom:0;width:84px;background:#ffc000;color:#111;border-radius:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-size:12px}.cartSwipeAction svg{width:24px;height:24px}.cartSwipeFront{padding-right:44px!important}.cartRevealToggle{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:44px;padding:10px!important;border:0;background:transparent!important;color:var(--muted,#777);display:flex;align-items:center;justify-content:center;cursor:pointer}.cartRevealToggle svg{width:20px;height:20px;pointer-events:none}.cartDisabled .cartRevealToggle{display:none}.cartAdded{color:#278348;font-size:10px;position:absolute;bottom:3px;right:44px}.cartAdded[hidden]{display:none}.cartDisabled .cartSwipeAction{display:none}.cartDisabled>.cartSwipeFront{transform:none!important}
   #modal:has(#invoiceCartView){align-items:flex-end;padding:0!important}

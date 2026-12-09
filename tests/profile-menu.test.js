@@ -103,7 +103,7 @@ assert.match(drawer.innerHTML,/profileMenuAction\('settings'\)/);
 assert.doesNotMatch(drawer.innerHTML,/Профайлын тохиргоо.*profileMenuAction\('settings'\)/);
 assert.match(drawer.innerHTML,/Night mode/);
 assert.match(drawer.innerHTML,/Plus багц руу ахиулах/);
-assert.match(drawer.innerHTML,/Тайлан/);
+assert.doesNotMatch(drawer.innerHTML,/Тайлан/);
 assert.doesNotMatch(drawer.innerHTML,/Админы удирдлага/,'admin tools must stay hidden inside the profile, not the burger menu');
 assert.doesNotMatch(drawer.innerHTML,/Унтраалттай/);
 assert.ok(drawer.innerHTML.indexOf('Дэлгүүр солих')<drawer.innerHTML.indexOf('Дэлгүүр хуваалцах'));
@@ -111,8 +111,6 @@ assert.ok(drawer.innerHTML.indexOf('Дэлгүүр хуваалцах')<drawer.i
 assert.ok(drawer.innerHTML.indexOf('Дэлгүүр хуваалцах')<drawer.innerHTML.indexOf('Ажилтан, цалин'));
 assert.ok(drawer.innerHTML.indexOf('Ажилтан, цалин')<drawer.innerHTML.indexOf('Night mode'));
 assert.ok(drawer.innerHTML.indexOf('Night mode')<drawer.innerHTML.indexOf('Plus багц руу ахиулах'));
-assert.ok(drawer.innerHTML.indexOf('Plus багц руу ахиулах')<drawer.innerHTML.indexOf('Тайлан'));
-assert.ok(drawer.innerHTML.indexOf('Тайлан')<drawer.innerHTML.indexOf('Холбоо барих'));
 assert.ok(drawer.innerHTML.indexOf('Холбоо барих')<drawer.innerHTML.indexOf('Гарах'));
 assert.ok(
   drawer.innerHTML.indexOf('profileMenuSpacer')<drawer.innerHTML.indexOf("profileMenuAction('logout')"),
@@ -157,7 +155,7 @@ assert.match(indexSource,/class="homeActiveStore"/,'home must keep a compact act
 assert.doesNotMatch(indexSource,/class="homeShareBtn"|class="logoutIconButton"/,'home/header must not keep the old standalone actions');
 assert.doesNotMatch(storeSource,/storeSwitcherButton/,'large active-store switcher must be removed');
 assert.doesNotMatch(shareSource,/function addShareButton/,'sharing must only be exposed through the profile drawer');
-assert.match(indexSource,/\.\/profile-menu\.js\?v=11/,'profile drawer must include employee and payroll access');
+assert.match(indexSource,/\.\/profile-menu\.js\?v=12/,'profile drawer must include employee and payroll access');
 assert.match(indexSource,/\.\/subscription\.js\?v=6/,'subscription flow must load after the app modules');
 
 console.log('profile-menu: PASS — store/profile actions live in the right drawer with logout at the bottom');

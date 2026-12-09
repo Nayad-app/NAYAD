@@ -47,7 +47,7 @@
     Object.entries(ownerActions).forEach(([module,names])=>names.forEach(name=>guard(name,module,'owner')));
   }
   function pageAllowed(value){
-    if(value==='reports')return can('customers','view')||can('invoices','view')||can('payments','view');
+    if(value==='reports')return can('invoices','view')&&can('payments','view');
     const rule=pageRules[value];return !rule||can(rule[0],rule[1]);
   }
   function hide(selector,hidden){document.querySelectorAll(selector).forEach(element=>{element.classList.toggle('nayadPermissionHidden',hidden);});}

@@ -47,7 +47,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'statement-search.js'),'utf8'),co
 vm.runInContext(source,context,{filename:'contact-types.js'});
 
 const controls=context.__nayadHomeDebtControls();
-for(const label of ['Бүгд','7 хоногт төлөх','1 сард төлөх','Төлөх хугацаа хамгийн ойр','Хугацаа хэтэрсэн','Хугацаагүй','Их өртэй','Анх авсан огноо ↑','Нэрээр A–Я'])assert.match(controls,new RegExp(label));
+for(const label of ['Бүгд','7 хоногт төлөх','Энэ сард','Төлөх хугацаа хамгийн ойр','Хугацаа хэтэрсэн','Хугацаагүй','Их өртэй','Анх авсан огноо ↑','Нэрээр A–Я'])assert.match(controls,new RegExp(label));
 assert.equal((controls.match(/homeDebtMenuIcon/g)||[]).length,9,'every menu row must have a leading icon');
 assert.equal((controls.match(/class="homeQuickFilter /g)||[]).length,0,'quick icons are replaced by inline search');
 assert.doesNotMatch(controls,/homeQuickFilter[^>]*>[^<]*Бүгд/,'quick filters must display icons only');
@@ -185,3 +185,11 @@ assert.match(documentNodes.content.innerHTML,/Нийт өр<\/span><b>1209488 �
 assert.doesNotMatch(documentNodes.content.innerHTML,/1236440 ₮/,'no undiscounted balance in the open contact');
 timely.invoices[0].paid=500000;context.today=()=> '2026-11-01';context.company(99);
 assert.match(documentNodes.content.innerHTML,/Нийт өр<\/span><b>736440 ₮/);
+
+// Invoice date is irrelevant: aggregate only the open balance due in this calendar month.
+context.setHomeDebtView('this-month');
+const monthPrefix=addDays(0).slice(0,7);
+const mixed={id:103,name:'Month boundary',debt:200,invoices:[invoice('old',monthPrefix+'-01','confirmed','2019-01-01'),invoice('future','2099-01-01')]};
+assert.equal(context.__nayadHomeDebtList([mixed]).length,1);
+assert.match(context.card(mixed,true),/1 падаан/);
+assert.match(context.card(mixed,true),/>100 ₮</);

@@ -26,6 +26,7 @@ const setter=permissionSQL.slice(permissionSQL.indexOf('create or replace functi
 await db.exec(setter);
 const owner='11111111-1111-4111-8111-111111111111',manager='22222222-2222-4222-8222-222222222222',store='33333333-3333-4333-8333-333333333333',other='44444444-4444-4444-8444-444444444444';
 await db.exec(`insert into auth.users(id) values('${owner}'),('${manager}');insert into profiles values('${owner}','Owner'),('${manager}','Delegate');insert into stores values('${store}','Synthetic'),('${other}','Other');insert into store_members(store_id,user_id,role) values('${store}','${owner}','owner'),('${store}','${manager}','manager');set role authenticated;select set_config('request.jwt.claim.sub','${owner}',false)`);
+await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261209042751_delete_departed_employee.sql','utf8'));await db.exec('set role authenticated');
 const input={name:'Test',phone:'12345678',pin:'123456',wage_type:'hourly',hourly_rate:7000,overtime_multiplier:1,start_time:'09:00',end_time:'18:00',effective_from:'2026-01-01',pay_days:[10,25]};
 const e=(await db.query('select * from staff_save_employee_v2($1,$2)',[store,JSON.stringify(input)])).rows[0];
 const uid=async id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
@@ -57,7 +58,8 @@ await uid(owner);await rights('none');await uid(manager);
 await assert.rejects(()=>salary(),/Зөвхөн/);await assert.rejects(()=>hub(),/эрхгүй/);
 assert.equal((await db.query('select * from staff_employees')).rows.length,0);
 await uid(owner);await rights('edit');await uid(manager);
-await hub('deactivate',{employee_id:e.id});
+const erase=sid=>db.query('select public.delete_departed_employee($1,$2)',[sid,e.id]);await uid(owner);await assert.rejects(()=>erase(store),/Ажлаас гарсан/);await uid(manager);await hub('deactivate',{employee_id:e.id});
 assert.equal((await db.query('select active from staff_employees where id=$1',[e.id])).rows[0].active,false);
+await assert.rejects(()=>erase(store),/эзэмшигч/);await uid(owner);await assert.rejects(()=>erase(other),/эзэмшигч/);await erase(store);assert.equal((await db.query('select id from staff_employees where id=$1',[e.id])).rows.length,0);
 await db.close();console.log('staff-permissions: PASS — opt-in, RLS, attendance, salary, profile, applications, chat, revocation, owner-only delegation, cross-store denial');
 })().catch(e=>{console.error(e);process.exit(1)});
