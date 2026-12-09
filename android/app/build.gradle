@@ -2,10 +2,10 @@ plugins {
     id 'com.android.application' version '8.10.1'
 }
 android {
-    namespace 'store.nayad.app'
+    namespace 'nayad.store.app'
     compileSdk 36
     defaultConfig {
-        applicationId 'store.nayad.app'
+        applicationId 'nayad.store.app'
         minSdk 23
         targetSdk 36
         versionCode 1
