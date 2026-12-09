@@ -48,34 +48,34 @@ assert.match(swSource,/\.\/cloud-runtime\.js\?v=59/);
 assert.match(indexSource,/\.\/cloud-runtime\.js\?v=59/,'index and service worker must load the same cloud runtime');
 assert.match(swSource,/\.\/money-input\.js\?v=1/);
 assert.match(indexSource,/\.\/money-input\.js\?v=1/,'index and service worker must load the money formatter');
-assert.match(swSource,/\.\/invoice-cloud\.js\?v=81/);
-assert.match(indexSource,/\.\/invoice-cloud\.js\?v=81/,'index and service worker must load the same invoice code');
+assert.match(swSource,/\.\/invoice-cloud\.js\?v=82/);
+assert.match(indexSource,/\.\/invoice-cloud\.js\?v=82/,'index and service worker must load the same invoice code');
 assert.match(swSource,/\.\/payment-center\.js\?v=36/);
 assert.match(indexSource,/\.\/payment-center\.js\?v=36/,'index and service worker must load the same payment center');
 assert.match(swSource,/\.\/loans\.js\?v=14/);
 assert.match(indexSource,/\.\/loans\.js\?v=14/,'index and service worker must load the loan module');
-assert.match(swSource,/\.\/contact-types\.js\?v=35/);
-assert.match(indexSource,/\.\/contact-types\.js\?v=35/,'index and service worker must load the contact type module');
+assert.match(swSource,/\.\/contact-types\.js\?v=36/);
+assert.match(indexSource,/\.\/contact-types\.js\?v=36/,'index and service worker must load the contact type module');
 assert.match(swSource,/\.\/supplier-cloud\.js\?v=64/);
 assert.match(indexSource,/\.\/supplier-cloud\.js\?v=64/,'index and service worker must load the same supplier code');
 assert.match(swSource,/\.\/share\.js\?v=41/);
 assert.match(indexSource,/\.\/share\.js\?v=41/,'index and service worker must load the same sharing code');
-assert.match(swSource,/\.\/profile-menu\.js\?v=11/);
-assert.match(indexSource,/\.\/profile-menu\.js\?v=11/,'index and service worker must load the profile drawer');
+assert.match(swSource,/\.\/profile-menu\.js\?v=12/);
+assert.match(indexSource,/\.\/profile-menu\.js\?v=12/,'index and service worker must load the profile drawer');
 assert.match(swSource,/\.\/admin-dashboard\.js\?v=2/);
 assert.match(indexSource,/\.\/admin-dashboard\.js\?v=2/,'index and service worker must load the timestamped payment dashboard');
 assert.match(swSource,/\.\/subscription\.js\?v=6/);
 assert.match(indexSource,/\.\/subscription\.js\?v=6/,'index and service worker must load the subscription flow');
-assert.match(swSource,/\.\/member-permissions\.js\?v=3/);
-assert.match(indexSource,/\.\/member-permissions\.js\?v=3/,'index and service worker must load the permission guard');
+assert.match(swSource,/\.\/member-permissions\.js\?v=4/);
+assert.match(indexSource,/\.\/member-permissions\.js\?v=4/,'index and service worker must load the permission guard');
 
 vm.createContext(context);
 vm.runInContext(swSource,context,{filename:'sw.js'});
 
-const legacyHtml='<body><script src="./store-switcher.js?v=58"></script><script src="./share.js?v=38"></script><script src="./invoice-cloud.js?v=67"></script></body>';
+const legacyHtml='<body><script src="./store-switcher.js?v=58"></script><script src="./share.js?v=38"></script><script src="./invoice-cloud.js?v=68"></script></body>';
 const patchedOnce=context.patchDocument(legacyHtml);
 const patchedTwice=context.patchDocument(patchedOnce);
-for(const asset of ['./registration-onboarding.js?v=2',deleteAsset[0],'./store-recovery.js?v=57','./auth-guard.js?v=59','./cloud-runtime.js?v=59','./member-permissions.js?v=3']){
+for(const asset of ['./registration-onboarding.js?v=2',deleteAsset[0],'./store-recovery.js?v=57','./auth-guard.js?v=59','./cloud-runtime.js?v=59','./member-permissions.js?v=4']){
   assert.equal(patchedTwice.split(asset).length-1,1,`${asset} must be injected exactly once`);
 }
 assert.ok(
@@ -85,17 +85,17 @@ assert.ok(
   patchedTwice.indexOf(deleteAsset[0])<patchedTwice.indexOf('./auth-guard.js?v=59')&&
   patchedTwice.indexOf('./auth-guard.js?v=59')<patchedTwice.indexOf('./money-input.js?v=1')&&
   patchedTwice.indexOf('./money-input.js?v=1')<patchedTwice.indexOf('./cloud-runtime.js?v=59')&&
-  patchedTwice.indexOf('./cloud-runtime.js?v=59')<patchedTwice.indexOf('./invoice-cloud.js?v=81'),
+  patchedTwice.indexOf('./cloud-runtime.js?v=59')<patchedTwice.indexOf('./invoice-cloud.js?v=82'),
   'legacy documents must receive the same safe store/auth/cloud script order'
 );
-assert.equal(patchedTwice.split('./profile-menu.js?v=11').length-1,1,'profile drawer must be injected exactly once');
+assert.equal(patchedTwice.split('./profile-menu.js?v=12').length-1,1,'profile drawer must be injected exactly once');
 assert.equal(patchedTwice.split('./staff-payroll.js?v=16').length-1,1,'staff payroll must be injected exactly once');
 assert.equal(patchedTwice.split('./admin-dashboard.js?v=2').length-1,1,'admin dashboard must be injected exactly once');
 assert.equal(patchedTwice.split('./subscription.js?v=6').length-1,1,'subscription flow must be injected exactly once');
-assert.ok(patchedTwice.indexOf('./subscription.js?v=6')<patchedTwice.indexOf('./member-permissions.js?v=3'),'permission guard must load after all feature modules');
+assert.ok(patchedTwice.indexOf('./subscription.js?v=6')<patchedTwice.indexOf('./member-permissions.js?v=4'),'permission guard must load after all feature modules');
 assert.equal(patchedTwice.split('./loans.js?v=14').length-1,1,'loan module must be injected exactly once');
 assert.ok(patchedTwice.indexOf('./share.js?v=41')<patchedTwice.indexOf('./staff-payroll.js?v=16'),'staff payroll must load after sharing actions');
-assert.ok(patchedTwice.indexOf('./staff-payroll.js?v=16')<patchedTwice.indexOf('./profile-menu.js?v=11'),'profile drawer must load after staff payroll');
+assert.ok(patchedTwice.indexOf('./staff-payroll.js?v=16')<patchedTwice.indexOf('./profile-menu.js?v=12'),'profile drawer must load after staff payroll');
 
 async function dispatch(request){
   let responsePromise;
@@ -139,4 +139,4 @@ const existingStaff=context.patchDocument('<body><script src="./staff-hub.js?v=3
 assert.ok(!existingStaff.includes('staff-payroll.js?v=4'));
 assert.ok(existingStaff.indexOf('staff-time.js?v=2')<existingStaff.indexOf('staff-payroll.js?v=16'));
 
-assert.match(swSource,/invoice-cart\.js\?v=5/);
+assert.match(swSource,/invoice-cart\.js\?v=6/);

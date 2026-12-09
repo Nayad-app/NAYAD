@@ -204,15 +204,7 @@
     if(!urls.length)urls=(invoice.image_urls||[]).filter(Boolean);
     if(!urls.length&&invoice.image_url)urls=await window.__nayadSignedInvoiceUrls([{image_url:invoice.image_url}],600);
     if(!urls.length)return notify('Энэ падаанд зураг оруулаагүй байна.');
-    let current=0;
-    function draw(){
-      const url=urls[current];window.__nayadOpenInvoiceImage=()=>window.open(url,'_blank');
-      const root=document.getElementById('sheet');if(!root)return;
-      root.innerHTML=`<div class="row"><h2 style="margin:0">Падааны зураг</h2><button class="secondary" onclick="closeSheet()">✕</button></div><div style="margin-top:15px;text-align:center"><div class="sub" style="margin-bottom:8px">${esc(invoice.no||'')}</div><div style="font-weight:900;margin-bottom:8px">${current+1} / ${urls.length}-р хуудас</div><img src="${esc(url)}" style="width:100%;max-height:65vh;object-fit:contain;border-radius:14px;border:1px solid #eee;background:#f7f7f5"></div><div class="viewerNav"><button class="secondary" ${current===0?'disabled':''} onclick="window.__invoicePrev()">←</button><span class="sub">Хуудсууд</span><button class="secondary" ${current===urls.length-1?'disabled':''} onclick="window.__invoiceNext()">→</button></div><button class="primary full" style="margin-top:12px" onclick="window.__nayadOpenInvoiceImage()">Зургийг бүтэн дэлгэцээр нээх</button>`;
-    }
-    window.__invoicePrev=()=>{if(current>0){current--;draw();}};
-    window.__invoiceNext=()=>{if(current<urls.length-1){current++;draw();}};
-    openSheet('');document.getElementById('modal')?.classList.add('invoiceDetailModal');draw();
+    window.showInvoicePages(urls,invoice.no);
   };
 
   async function store(){
