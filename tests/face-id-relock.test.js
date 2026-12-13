@@ -8,7 +8,7 @@ const guard=fs.readFileSync(path.join(__dirname,'../auth-guard.js'),'utf8');
 function setup(){
   const elements={};for(const id of ['app','login','modal']){const classes=new Set(id==='app'?[]:['hide']);elements[id]={classList:{contains:x=>classes.has(x),add:x=>classes.add(x),remove:x=>classes.delete(x)}};}
   const handlers={},docHandlers={},state={opened:0,login:0,loginCalls:0,session:{user:{id:'owner'}}};
-  const context=vm.createContext({console,Promise,setTimeout:()=>0,localStorage:{removeItem(){}},sessionStorage:{removeItem(){}},document:{visibilityState:'visible',getElementById:id=>elements[id],addEventListener:(n,f)=>docHandlers[n]=f},faceIdEnabled:()=>true,
+  const context=vm.createContext({FACE_ID_LOGIN_AVAILABLE:true,console,Promise,setTimeout:()=>0,localStorage:{removeItem(){}},sessionStorage:{removeItem(){}},document:{visibilityState:'visible',getElementById:id=>elements[id],addEventListener:(n,f)=>docHandlers[n]=f},faceIdEnabled:()=>true,
     profileFromUser:user=>context.__nayadUser=user,
     showAuthenticatedApp:async()=>{state.opened++;elements.app.classList.remove('hide');return true},
     showLoginScreen:async()=>{state.login++;elements.app.classList.add('hide');elements.login.classList.remove('hide')},

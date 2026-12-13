@@ -7,8 +7,10 @@ const login=source.match(/async function phoneLogin\(\)\{[\s\S]*?\n\}\nasync fun
 
 assert.match(source,/@supabase\/supabase-js@2\.105\.0\/dist\/umd\/supabase\.js/,'the passkey-capable Supabase client must be pinned');
 assert.match(source,/experimental:\{passkey:true\}/,'the experimental passkey API must be explicitly enabled');
-assert.match(source,/id="faceIdLogin" type="checkbox"/,'the approved Face ID checkbox must be present');
-assert.match(source,/Цаашид Face ID-аар нэвтрэх/,'the approved checkbox label must remain exact');
+assert.doesNotMatch(source,/id="faceIdLogin"/);
+assert.match(source,/const FACE_ID_LOGIN_AVAILABLE=false/);
+assert.match(source,/function faceIdEnabled\(\)\{return FACE_ID_LOGIN_AVAILABLE&&/);
+assert.match(source,/faceChoice=FACE_ID_LOGIN_AVAILABLE&&/);
 assert.doesNotMatch(source,/FACE ID-ААР НЭВТРЭХ/,'a second Face ID login button must not be added');
 assert.match(source,/async function registerRequestedFaceId\(\)[\s\S]*sb\.auth\.registerPasskey\(\)/,'verified login must be able to enroll the passkey');
 assert.match(login,/faceChoice&&faceIdEnabled\(\)/,'only a previously enrolled checked device may skip password entry');
@@ -23,4 +25,4 @@ assert.match(source,/document\.addEventListener\("visibilitychange"[\s\S]*faceId
 assert.match(source,/window\.addEventListener\("pageshow",event=>\{if\(event\.persisted\)requestFaceIdLock\(\)\}\)/,'restoring from the browser back-forward cache must lock the app');
 assert.doesNotMatch(source,/service_role|secret[_-]?key/i,'the browser must not contain privileged Supabase credentials');
 
-console.log('passkey-login: PASS — the approved checkbox enrolls once and reuses the yellow login button');
+console.log('passkey-login: PASS — biometric entry and relock are disabled');
