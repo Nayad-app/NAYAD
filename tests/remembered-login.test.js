@@ -2,10 +2,10 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const source=fs.readFileSync('remembered-login.js','utf8');
 function setup(storage){
   const fields={loginPassword:{value:''},loginPhone:{value:''},rememberMe:{},rememberPassword:{}};
-  const calls=[];
-  const c={document:{addEventListener(){},getElementById:id=>fields[id]},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},navigator:{credentials:{store:async item=>calls.push(item)}},PasswordCredential:class {constructor(data){Object.assign(this,data)}}};
+  const calls=[],handlers={};
+  const c={document:{addEventListener:(name,handler)=>handlers[name]=handler,getElementById:id=>fields[id]},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},navigator:{credentials:{store:async item=>calls.push(item)}},PasswordCredential:class {constructor(data){Object.assign(this,data)}}};
   c.window=c;vm.runInNewContext(source,c);
-  return {fields,calls,api:c.__nayadRememberLogin};
+  return {fields,calls,edit:(id,type='input')=>handlers[type]({target:{id,value:fields[id].value,checked:fields[id].checked}}),api:c.__nayadRememberLogin};
 }
 for(const name of [true,false])for(const password of [true,false]){
   test('remember name '+name+' and password '+password,()=>{
@@ -29,4 +29,22 @@ test('same tab restores an opted-in matching password while reload leaves it to 
   const reopened=setup(store);reopened.api.restore();
   assert.equal(reopened.fields.loginPassword.value,'');
   assert(!JSON.stringify([...store]).includes('sample'));
+});
+
+test('one digit edit revokes password recall through retyping, rechecking and reload',()=>{
+  const storage=new Map(),tab=setup(storage);
+  tab.api.success('99112233','first',true,true);
+  tab.api.restore();
+  assert.equal(tab.fields.loginPassword.value,'first');
+  tab.fields.loginPhone.value='9911223';tab.edit('loginPhone');
+  assert.equal(tab.fields.loginPassword.value,'');
+  assert.equal(tab.fields.rememberPassword.checked,false);
+  tab.fields.loginPhone.value='99112233';tab.edit('loginPhone');
+  assert.equal(tab.fields.loginPassword.value,'');
+  const reopened=setup(storage);reopened.api.restore();
+  assert.equal(reopened.fields.rememberPassword.checked,false);
+  tab.fields.rememberPassword.checked=true;tab.edit('rememberPassword');
+  assert.equal(tab.fields.loginPassword.value,'');
+  tab.api.success('99112233','new-secret',true,true);tab.api.restore();
+  assert.equal(tab.fields.loginPassword.value,'new-secret');
 });

@@ -4,30 +4,31 @@
   const field = id => document.getElementById(id);
   const freshForm = field('authLogin')?.cloneNode(true);
   let tabCredential = null;
-  let filledFromTab = false;
-  function fillMatchingPassword() {
-    const secret = field('loginPassword');
-    const matches = tabCredential && field('rememberPassword').checked &&
-      field('loginPhone').value.trim() === tabCredential.username;
-    if (matches && !secret.value) {
-      secret.value = tabCredential.password;
-      filledFromTab = true;
-    } else if (!matches && filledFromTab) {
-      if (secret.value === tabCredential?.password) secret.value = '';
-      filledFromTab = false;
+  let restored = false;
+  let lastName = field('loginPhone').value;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
+
+  function forgetPassword() {
+    tabCredential = null;
+    field('loginPassword').value = '';
+    field('rememberPassword').checked = false;
+    if (saved.rememberPassword) {
+      saved.rememberPassword = false;
+      try { localStorage.setItem(key, JSON.stringify(saved)); } catch (_) {}
     }
   }
 
-  document.addEventListener('input', event => {
-    if (event.target.id === 'loginPassword') filledFromTab = false;
-    if (event.target.id === 'loginPhone' || event.target.id === 'rememberPassword') {
-      fillMatchingPassword();
-      if (event.target.id === 'rememberPassword' && !event.target.checked) tabCredential = null;
+  function handleEdit(event) {
+    if (event.target.id === 'loginPhone' && event.target.value !== lastName) {
+      lastName = event.target.value;
+      forgetPassword();
+    } else if (event.target.id === 'rememberPassword' && !event.target.checked) {
+      forgetPassword();
     }
-  });
-  let restored = false;
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
+  }
+  document.addEventListener('input', handleEdit);
+  document.addEventListener('change', handleEdit);
 
   function restore() {
     if (restored) return;
@@ -36,14 +37,17 @@
     if (!name.value && typeof saved.username === 'string') name.value = saved.username;
     field('rememberMe').checked = Boolean(saved.username);
     field('rememberPassword').checked = saved.rememberPassword === true;
-    fillMatchingPassword();
+    lastName = name.value;
+    if (saved.rememberPassword && tabCredential && name.value === tabCredential.username) {
+      field('loginPassword').value = tabCredential.password;
+    }
   }
 
   function success(username, password, rememberName, rememberPassword) {
     saved = { username: rememberName ? username : '', rememberPassword };
     try { localStorage.setItem(key, JSON.stringify(saved)); } catch (_) {}
     tabCredential = rememberPassword ? { username, password } : null;
-    filledFromTab = false;
+    lastName = '';
     // Remove the submitted form with its values intact for native password managers.
     // Start the next login with a clean, masked form.
     if (freshForm) {

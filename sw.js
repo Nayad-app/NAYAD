@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v265";
+const CACHE = "nayad-v266";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -23,7 +23,7 @@ const ASSETS = [
   "./registration-delete.js?v=2",
   "./cloud-runtime.js?v=59",
   "./auth-guard.js?v=59",
-  "./remembered-login.js?v=3",
+  "./remembered-login.js?v=4",
   "./mobile-fix.js?v=46",
   "./share.js?v=41",
   "./vendor/qrcode.js?v=1",
@@ -130,7 +130,7 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./store-switcher.js?v=69","./store-recovery.js?v=57");
   patched=injectScriptAfter(patched,"./store-recovery.js?v=57","./registration-delete.js?v=2");
   patched=injectScriptAfter(patched,"./registration-delete.js?v=2","./auth-guard.js?v=59");
-  patched=injectScriptAfter(patched,"./auth-guard.js?v=59","./remembered-login.js?v=3");
+  patched=injectScriptAfter(patched,"./auth-guard.js?v=59","./remembered-login.js?v=4");
   patched=injectScriptAfter(patched,"./share.js?v=41","./vendor/qrcode.js?v=1");
   patched=injectScriptAfter(patched,"./vendor/qrcode.js?v=1","./staff-hub.js?v=5");
   patched=injectScriptAfter(patched,"./staff-hub.js?v=5","./staff-time.js?v=2");
