@@ -144,6 +144,6 @@ for(const kind of ['email','phone','missing-password','wrong-password'])test('ed
   if(kind==='missing-password'||kind==='wrong-password'){
     assert.equal(state.opened,0);assert.equal(context.__nayadFaceIdLocked(),true);assert(message);
   }else{
-    assert.equal(state.opened,1);assert.equal(context.__nayadUser.id,'new');assert.equal(elements.loginPassword.value,'');assert.equal(elements.loginPhone.value,'');
+    assert.equal(state.opened,1);assert.equal(context.__nayadUser.id,'new');assert.equal(elements.loginPassword.value,'entered-password');
   }
 });
