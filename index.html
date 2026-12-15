@@ -94,19 +94,19 @@ body:has(#landing:not(.hide)){background:radial-gradient(circle at 76% 16%,rgba(
 }
 </style>
 <style>
-.splash{background:radial-gradient(circle at 50% 42%,#202020 0%,#090909 48%,#000 100%);overflow:hidden}
-.splash:before{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,193,7,.16);border-radius:50%;animation:splashOrbit 2.8s ease-out infinite}
-.splash div{position:relative;z-index:1;text-align:center;animation:splashLift .8s ease-out both}
-.splash h1{display:flex;justify-content:center;gap:0;font-size:42px;font-weight:900;letter-spacing:-1.5px;margin:0 0 13px}
-.splash h1 span{display:inline-block;opacity:0;transform:translateY(15px) scale(.82);animation:splashLetter .62s cubic-bezier(.2,.8,.2,1) forwards}
-.splash h1 span:nth-child(1){animation-delay:.08s}.splash h1 span:nth-child(2){animation-delay:.17s}.splash h1 span:nth-child(3){animation-delay:.26s}.splash h1 span:nth-child(4){animation-delay:.35s}.splash h1 span:nth-child(5){animation-delay:.44s}
-.splash h1 .y{color:var(--yellow);text-shadow:0 0 22px rgba(255,193,7,.42)}
-.splash p{opacity:0;color:var(--yellow);font-size:clamp(11px,3.2vw,15px);letter-spacing:.1px;margin:0;animation:splashTagline .7s .72s ease-out forwards}
-@keyframes splashLetter{to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes splashTagline{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@keyframes splashLift{from{transform:translateY(8px)}to{transform:translateY(0)}}
-@keyframes splashOrbit{0%{opacity:0;transform:scale(.78)}35%{opacity:1}100%{opacity:0;transform:scale(1.16)}}
-@media(prefers-reduced-motion:reduce){.splash:before,.splash div,.splash h1 span,.splash p{animation:none;opacity:1;transform:none}}
+.splash{overflow:hidden;background:radial-gradient(ellipse at 55% 58%,#19191b,#0d0d0f 62%,#09090a)}
+.splash::before,.splash::after{content:"";position:absolute;pointer-events:none;bottom:0;right:0;width:min(100%,800px);height:43%;background:linear-gradient(125deg,#151517 22%,#262527 61%,#42392c 76%,#18181a 80%)}
+.splash::before{clip-path:polygon(0 10%,70% 55%,100% 0,65% 100%,51% 100%,64% 58%)}
+.splash::after{clip-path:polygon(100% 0,100% 31%,77% 67%,68% 100%,51% 100%,63% 58%);background:linear-gradient(118deg,#121214 48%,#2b2928 73%,#1a1a1c)}
+.splash div{position:relative;z-index:1;text-align:center}
+.splash h1{display:flex;justify-content:center;color:#fffdf7;font-size:clamp(44px,13vw,76px);line-height:1;font-weight:900;letter-spacing:-.045em;margin:0 0 .2em}
+.splash h1 span,.splash p{animation:splashReveal .39s ease-in-out both}
+.splash h1 span{animation-delay:.4s}
+.splash h1 span:nth-child(2),.splash h1 span:nth-child(4){animation-delay:.27s}
+.splash h1 .y{color:#ffc431;animation-delay:.02s}
+.splash p{color:#c4c0b9;font-size:clamp(16px,4.6vw,23px);line-height:1.4;font-weight:500;margin:0;animation-delay:.58s}
+@keyframes splashReveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.splash h1 span,.splash p{animation:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta id="nayadThemeColor" name="theme-color" content="#FFC107"><link rel="apple-touch-icon" href="icon-180.png?v=3">
 <script>
@@ -149,12 +149,7 @@ html.nightMode .authWrap{background:linear-gradient(180deg,#242117 0%,#20211F 50
 html.nightMode .oauth{background:var(--surface);color:var(--text);border-color:var(--line)}html.nightMode .authLink,html.nightMode .authBack{color:var(--text)}
 html.nightMode .authError{background:#3D2022;border-color:#713B3D;color:#FFD9D9}html.nightMode .authSuccess{background:#193525;border-color:#36724D;color:#C8F3D6}
 </style>
-<style>
-.splash:before{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,193,7,.16);border-radius:50%;animation:splashOrbit 2.8s ease-out infinite}
-.splash:after{display:none}
-.splash p{position:relative;padding-top:0;color:var(--yellow);font-weight:500;animation:splashTagline .7s .72s ease-out forwards}
-@media(prefers-reduced-motion:reduce){.splash:before{animation:none;opacity:1;transform:none}.splash p{animation:none;opacity:1;transform:none}}
-</style>
+
 <link rel="stylesheet" href="./responsive-layout.css?v=14">
 <style>
 #app .homeTop{position:relative;padding-left:52px;gap:4px;min-height:48px}
@@ -193,7 +188,8 @@ html.nightMode .authError{background:#3D2022;border-color:#713B3D;color:#FFD9D9}
 <link rel="stylesheet" href="./night-mode.css?v=2">
 <style>#app .bottom{grid-template-columns:repeat(5,minmax(0,1fr))}#app .bottom .nav{min-width:0;flex:1;padding-inline:1px}</style><script src="./invoice-viewer.js?v=3"></script></head>
 <body>
-<div id="splash" class="splash"><div><h1><span>N</span><span>A</span><span class="y">Y</span><span>A</span><span>D</span></h1><p>Төлбөр тооцооны систем</p></div></div>
+<div id="splash" class="splash"><div><h1 aria-label="NAYAD"><span>N</span><span>A</span><span class="y">Y</span><span>A</span><span>D</span></h1><p>Төлбөр тооцооны систем</p></div></div>
+<script>performance.mark("nayad-splash-start");</script>
 <div id="landing" class="landing hide">
   <header class="landingHeader"><div class="landingLogo">NA<span class="y">Y</span>AD</div><nav class="landingNav"><button type="button" onclick="landingScroll('about')">NAYAD app-ийн тухай</button><button type="button" onclick="landingScroll('features')">Үндсэн боломжууд</button><button type="button" onclick="landingScroll('pricing')">Үнийн санал</button><button type="button" onclick="showInstallGuide()">App суулгах</button><button type="button" onclick="showContact()">Холбоо барих</button><button class="navDownload" type="button" onclick="showInstallGuide()">App суулгах</button><button class="navLogin" type="button" onclick="showLoginScreen()">Нэвтрэх</button></nav><button class="landingMenu" type="button" onclick="toggleLandingMenu()" aria-label="Цэс нээх"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="landingMenuPanel" class="landingMenuPanel"><button type="button" onclick="landingScroll('about');toggleLandingMenu()">NAYAD app-ийн тухай</button><button type="button" onclick="landingScroll('features');toggleLandingMenu()">Үндсэн боломжууд</button><button type="button" onclick="landingScroll('pricing');toggleLandingMenu()">Үнийн санал</button><button type="button" onclick="showInstallGuide();toggleLandingMenu()">App суулгах заавар</button><button type="button" onclick="showContact();toggleLandingMenu()">Холбоо барих</button></div></header>
   <main>
@@ -361,7 +357,7 @@ window.addEventListener("blur",()=>{if(faceIdEnabled()&&!faceIdUnlocking){faceId
 window.addEventListener("focus",()=>{if(faceIdBackgrounded){faceIdBackgrounded=false;requestFaceIdLock()}});
 window.addEventListener("pagehide",()=>requestFaceIdLock());
 window.addEventListener("pageshow",event=>{if(event.persisted)requestFaceIdLock()});
-window.addEventListener("load",async()=>{setTimeout(async()=>{if(window.NayadStaff?.isAttendanceRoute?.())return;document.getElementById("splash").classList.add("hide");const params=new URLSearchParams(location.search);if(params.get("logout")==="1"){await forceLogoutForTesting();history.replaceState({},document.title,location.pathname);return}if(INITIAL_RECOVERY_FLOW||isPasswordRecovery()){showPasswordResetScreen();try{await sb.auth.getSession()}catch(e){console.error("Recovery session:",e)}return}if(INITIAL_EMAIL_CONFIRM_FLOW){await handleEmailConfirmation();return}try{const {data:{session}}=await sb.auth.getSession();if(session&&localStorage.getItem(REMEMBER_KEY)==="0"&&sessionStorage.getItem("NAYAD_SESSION_ONLY")!=="1"){await sb.auth.signOut();await showLoginScreen()}else if(session&&faceIdEnabled()){faceIdUnlockRequired=true;profileFromUser(null);await showLoginScreen()}else if(session){profileFromUser(session.user);await showAuthenticatedApp()}else await showLoginScreen()}catch(e){console.error("Auth session check:",e);await showLoginScreen()}},1400)});
+window.addEventListener("load",async()=>{setTimeout(async()=>{if(window.NayadStaff?.isAttendanceRoute?.())return;document.getElementById("splash").classList.add("hide");const params=new URLSearchParams(location.search);if(params.get("logout")==="1"){await forceLogoutForTesting();history.replaceState({},document.title,location.pathname);return}if(INITIAL_RECOVERY_FLOW||isPasswordRecovery()){showPasswordResetScreen();try{await sb.auth.getSession()}catch(e){console.error("Recovery session:",e)}return}if(INITIAL_EMAIL_CONFIRM_FLOW){await handleEmailConfirmation();return}try{const {data:{session}}=await sb.auth.getSession();if(session&&localStorage.getItem(REMEMBER_KEY)==="0"&&sessionStorage.getItem("NAYAD_SESSION_ONLY")!=="1"){await sb.auth.signOut();await showLoginScreen()}else if(session&&faceIdEnabled()){faceIdUnlockRequired=true;profileFromUser(null);await showLoginScreen()}else if(session){profileFromUser(session.user);await showAuthenticatedApp()}else await showLoginScreen()}catch(e){console.error("Auth session check:",e);await showLoginScreen()}},window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.max(0,1000-(performance.now()-performance.getEntriesByName("nayad-splash-start")[0].startTime)))});
 function handleAuthStateChange(event,session){if(window.NayadStaff?.isAttendanceRoute?.())return;if(INITIAL_RECOVERY_FLOW||event==="PASSWORD_RECOVERY"||isPasswordRecovery()){showPasswordResetScreen();return}if(INITIAL_EMAIL_CONFIRM_FLOW){handleEmailConfirmation();return}if(session){if(faceIdUnlockRequired){profileFromUser(null);showLoginScreen();return}profileFromUser(session.user);showAuthenticatedApp()}else{profileFromUser(null);showLoginScreen()}}sb.auth.onAuthStateChange((event,session)=>setTimeout(()=>handleAuthStateChange(event,session),0));let swRefreshing=false;async function registerAutoUpdate(){try{const registration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});navigator.serviceWorker.addEventListener("controllerchange",()=>{const reloadWhenSafe=()=>{if(swRefreshing)return;if(window.__nayadCriticalOperation||window.__nayadHasOpenDialog?.()||!document.getElementById("modal")?.classList.contains("hide")){setTimeout(reloadWhenSafe,250);return}swRefreshing=true;location.reload()};reloadWhenSafe()});await registration.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(()=>{})})}catch(e){console.warn("Auto update:",e)}}if("serviceWorker"in navigator)window.addEventListener("load",registerAutoUpdate);function confirmLogout(){if(window.__nayadCriticalOperation){toast("Хадгалалт дууссаны дараа системээс гарна уу.");return}if(confirm("Та системээс гарах уу?"))logoutNayad()}async function logoutNayad(){if(window.__nayadCriticalOperation){toast("Хадгалалт дууссаны дараа системээс гарна уу.");return}sessionStorage.removeItem("NAYAD_SESSION_ONLY");await sb.auth.signOut()}
 bankLogo=function(bank){const logoUrl=BANK_LOGOS[bank]||"",fallback=escapeHtml(init(bank||"Б"));return `<span class="bankLogo">${logoUrl?`<img src="${logoUrl}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">`:""}<span class="bankLogoFallback" style="${logoUrl?"display:none":""}">${fallback}</span></span>`};
 function showDeleteAccountConfirm(){sheet(`<h2>Бүртгэл устгах</h2><div class="authError" style="margin-top:0">Энэ үйлдэл буцаах боломжгүй. Таны өөрийн дэлгүүр, падаан, төлбөрийн мэдээлэл устна. Хуваалцсан дэлгүүрүүдээс таны гишүүнчлэл хасагдана.</div><p class="authSub">Үргэлжлүүлэх бол доорх талбарт <b>УСТГАХ</b> гэж бичнэ үү.</p><div class="field"><label>Баталгаажуулах үг</label><input id="deleteAccountConfirm" autocomplete="off" placeholder="УСТГАХ"></div><div class="actions"><button class="secondary" onclick="showProfileDetails()">Болих</button><button class="primary" id="deleteAccountBtn" style="background:#d64545;color:#fff" onclick="deleteMyAccount()">Бүртгэл устгах</button></div>`) }
