@@ -135,6 +135,7 @@
     return `${heading('Админы удирдлага','NAYAD системийн хэрэглэгч, багц, төлбөрийг эндээс хянана.')}
       <div class="nayadAdminStats">${stat(ICON.users,'Нийт бүртгэл',o.registration_count||0)}${stat(ICON.crown,'Идэвхтэй Plus',o.active_plus_count||0,'yellow')}${stat(ICON.file,'Үнэгүй багц',o.free_count||0)}${stat(ICON.clock,'Хүлээгдэж буй',o.pending_count||0,'orange')}</div>
       <div class="nayadAdminSection">УДИРДЛАГА</div>
+      ${navCard(ICON.store,'Дэлгүүрүүд','Жагсаалт ба газрын зураг','stores')}
       ${navCard(ICON.users,'Хэрэглэгч ба бүртгэл','Бүх бүртгэл, чиглэл, төлөвийг харах','users')}
       ${navCard(ICON.coins,'Багцын удирдлага','Plus, үнэгүй багц, дуусах хугацааг хянах','packages','yellow')}
       ${navCard(ICON.card,'Төлбөрийн түүх','Амжилттай болон хүлээгдэж буй төлбөр','payments')}`;
@@ -170,6 +171,7 @@
   function packageMatches(item){
     const query=state.query.trim().toLocaleLowerCase('mn');
     const searchable=[item.registration_name,item.owner_name,item.owner_phone].join(' ').toLocaleLowerCase('mn');
+    if(state.selectedStoreId && state.selectedStoreId!==item.store_id)return false;
     if(query&&!searchable.includes(query))return false;
     if(state.filter==='plus')return item.plan==='plus';
     if(state.filter==='free')return item.plan==='free';
@@ -215,6 +217,14 @@
     if(state.loading){target.innerHTML=header()+`<div class="nayadAdminBody">${heading('Админы удирдлага')}<div class="nayadAdminLoading">Мэдээлэл ачаалж байна...</div></div>`;return;}
     if(state.error){target.innerHTML=header()+`<div class="nayadAdminBody">${heading('Админы удирдлага')}<div class="nayadAdminEmpty">${esc(state.error)}<br><button class="nayadAdminRetry" type="button" onclick="showNayadAdmin('${esc(state.view)}')">Дахин оролдох</button></div></div>`;return;}
     if(!state.data)return;
+    if(state.view==='stores'){
+      target.innerHTML=header()+'<div class="nayadAdminBody">'+heading('Дэлгүүрүүд')+'<div id="adminStoreMap">Ачаалж байна…</div></div>';
+      const container=target.querySelector('#adminStoreMap');
+      import('./admin-store-map.js').then(module=>module.mount(container,client(),store=>{
+        state.view='packages';state.selectedStoreId=store.id;state.filter='all';state.query='';render();
+      })).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
+      return;
+    }
     const content=state.view==='users'?renderUsers(state.data):state.view==='packages'?renderPackages(state.data):state.view==='payments'?renderPayments(state.data):renderHome(state.data);
     target.innerHTML=header()+`<div class="nayadAdminBody">${content}</div>`;
   }
@@ -224,7 +234,7 @@
     if(!userId)return;
     const root=ensureRoot();
     root.classList.add('open');root.setAttribute('aria-hidden','false');document.body.classList.add('nayadAdminOpen');
-    state.view=['home','users','packages','payments'].includes(view)?view:'home';state.query='';state.filter='all';state.paymentDate='';state.error='';state.loading=true;render();
+    state.selectedStoreId='';state.view=['home','users','packages','payments','stores'].includes(view)?view:'home';state.query='';state.filter='all';state.paymentDate='';state.error='';state.loading=true;render();
     try{
       const data=await request('dashboard');
       if(currentUserId()!==userId){close(false);return;}
@@ -236,10 +246,11 @@
   function close(returnToProfile=false){
     const root=document.getElementById('nayadAdminRoot');
     root?.classList.remove('open');root?.setAttribute('aria-hidden','true');document.body.classList.remove('nayadAdminOpen');
+    root?.querySelector('#nayadAdminContent')?.replaceChildren?.();
     if(returnToProfile&&typeof window.showProfileDetails==='function')setTimeout(()=>window.showProfileDetails(),0);
   }
   function back(){if(state.view!=='home'){state.view='home';state.query='';state.filter='all';state.paymentDate='';render();return;}close(true);}
-  function setView(view){state.view=view;state.query='';state.filter='all';state.paymentDate='';render();document.querySelector('.nayadAdminShell')?.scrollTo?.({top:0,behavior:'smooth'});}
+  function setView(view){state.selectedStoreId='';state.view=view;state.query='';state.filter='all';state.paymentDate='';render();document.querySelector('.nayadAdminShell')?.scrollTo?.({top:0,behavior:'smooth'});}
 
   const originalProfile=window.showProfileDetails;
   if(typeof originalProfile==='function'){
