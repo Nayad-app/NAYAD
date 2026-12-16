@@ -108,6 +108,46 @@ export async function mount(root, db, dashboard) {
       details.replaceChildren();
       details.className = 'nayadAdminCard';
       details.style.padding = '14px';
+      const remove = button(details,'🗑',() => {
+        const dialog = node('dialog','',details);
+        dialog.style.cssText='width:min(340px,88vw);box-sizing:border-box;border:0;border-radius:16px;padding:20px;color:inherit;background:var(--card,#fff)';
+        dialog.setAttribute('aria-label','Дэлгүүр устгах');
+        node('strong',s.name+' дэлгүүрийг устгах уу?',dialog);
+        node('p','Дэлгүүр болон түүнтэй холбоотой бүртгэлүүд бүрмөсөн устна.',dialog);
+        const label = node('label','Баталгаажуулахын тулд устгах гэж бичнэ үү.',dialog);
+        const input = node('input','',label);
+        input.className='search';
+        input.autocapitalize='none';
+        input.autocomplete='off';
+        const status = node('p','',dialog);
+        status.setAttribute('role','status');
+        const cancel = button(dialog,'Болих',()=>dialog.close());
+        const confirm = button(dialog,'Устгах',async()=>{
+          if (confirm.disabled || input.value !== 'устгах') return;
+          confirm.disabled=true;
+          input.disabled=cancel.disabled=true;
+          try {
+            const result = await db.rpc('admin_delete_store',{p_store:s.id,p_confirmation:input.value});
+            if (result.error) throw result.error;
+          } catch {
+            status.textContent='Устгаж чадсангүй. Дахин оролдоно уу.';
+            input.disabled=cancel.disabled=confirm.disabled=false;
+            return;
+          }
+          stores.splice(stores.indexOf(s),1);
+          selected=null;
+          if(root.isConnected) draw();
+        });
+        confirm.style.color='#c02020';
+        confirm.disabled=true;
+        input.oninput=()=>{confirm.disabled=input.value!=='устгах';};
+        dialog.oncancel=e=>{if(input.disabled)e.preventDefault();};
+        dialog.onclose=()=>dialog.remove();
+        dialog.showModal();
+        input.focus();
+      });
+      remove.style.cssText='float:right;color:#c02020;font-size:20px';
+      remove.setAttribute('aria-label','Дэлгүүр устгах');
       node('b',s.name,details);
       node('p',s.address || 'Хаяг бүртгээгүй',details);
       const expires = s.until && !s.until.startsWith('9999');
