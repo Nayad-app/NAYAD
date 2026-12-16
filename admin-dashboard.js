@@ -220,16 +220,14 @@
     if(state.view==='stores'){
       target.innerHTML=header()+'<div class="nayadAdminBody">'+heading('Дэлгүүрүүд')+'<div id="adminStoreMap">Ачаалж байна…</div></div>';
       const container=target.querySelector('#adminStoreMap');
-      import('./admin-store-map.js').then(module=>module.mount(container,client(),store=>{
-        state.view='packages';state.selectedStoreId=store.id;state.filter='all';state.query='';render();
-      })).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
+      import('./admin-store-map.js?v=2').then(module=>module.mount(container,client(),state.data)).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
       return;
     }
     const content=state.view==='users'?renderUsers(state.data):state.view==='packages'?renderPackages(state.data):state.view==='payments'?renderPayments(state.data):renderHome(state.data);
     target.innerHTML=header()+`<div class="nayadAdminBody">${content}</div>`;
   }
 
-  async function show(view='home'){
+  async function show(view='stores'){
     const userId=currentUserId();
     if(!userId)return;
     const root=ensureRoot();
@@ -249,7 +247,7 @@
     root?.querySelector('#nayadAdminContent')?.replaceChildren?.();
     if(returnToProfile&&typeof window.showProfileDetails==='function')setTimeout(()=>window.showProfileDetails(),0);
   }
-  function back(){if(state.view!=='home'){state.view='home';state.query='';state.filter='all';state.paymentDate='';render();return;}close(true);}
+  function back(){if(state.view==='stores'){close(true);return;}if(state.view!=='home'){state.view='home';state.query='';state.filter='all';state.paymentDate='';render();return;}close(true);}
   function setView(view){state.selectedStoreId='';state.view=view;state.query='';state.filter='all';state.paymentDate='';render();document.querySelector('.nayadAdminShell')?.scrollTo?.({top:0,behavior:'smooth'});}
 
   const originalProfile=window.showProfileDetails;
@@ -257,6 +255,21 @@
     window.showProfileDetails=async function(){
       const userId=currentUserId();
       await originalProfile.apply(this,arguments);
+      const store=window.__nayadActiveStore;
+      const form=document.getElementById('sheet');
+      if(userId && userId===currentUserId() && form && store?.id && ['owner','manager'].includes(store.role) && !form.querySelector('.storePinEntry')){
+        const pin=document.createElement('button');
+        pin.type='button';pin.className='secondary full storePinEntry';pin.textContent='Дэлгүүрийн байршил';
+        const matches=()=>currentUserId()===userId && window.__nayadActiveStore?.id===store.id;
+        pin.onclick=async()=>{
+          if(!matches())return;
+          window.sheet('<h2>'+esc(store.name)+'</h2><div id="storePinEditor"></div><button class="secondary full" onclick="showProfileDetails()">Буцах</button>');
+          const editor=document.getElementById('storePinEditor');
+          try{const module=await import('./admin-store-map.js?v=2');await module.editStorePin(editor,client(),store,matches);}
+          catch{editor.textContent='Байршил ачаалж чадсангүй.';}
+        };
+        form.appendChild(pin);
+      }
       if(!userId||userId!==currentUserId()||!await canAccess())return;
       if(userId!==currentUserId()||document.getElementById('modal')?.classList.contains('hide'))return;
       const target=document.getElementById('sheet');
@@ -265,7 +278,7 @@
       button.type='button';button.className='secondary full nayadAdminProfileEntry';
       button.style.marginTop='13px';
       button.innerHTML=`${ICON.shield}<span><b>Админы удирдлага</b><small>Зөвхөн системийн админ</small></span>${chevron()}`;
-      button.addEventListener('click',()=>{window.closeSheet?.();show('home');});
+      button.addEventListener('click',()=>{window.closeSheet?.();show('stores');});
       const destructive=[...target.querySelectorAll('button')].find(item=>String(item.getAttribute('onclick')||'').includes('showDeleteRegistrationConfirm'));
       if(destructive)target.insertBefore(button,destructive);else target.appendChild(button);
     };

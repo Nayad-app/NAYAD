@@ -32,22 +32,28 @@ function button(parent, label, action) {
   el.onclick = action;
   return el;
 }
-function located(s) { return Number.isFinite(s.lat) && Number.isFinite(s.lng); }
+function located(s) { return Number.isFinite(s?.lat) && Number.isFinite(s?.lng); }
 
-export async function mount(root, db, manage) {
-  const [result, L] = await Promise.all([db.rpc('admin_store_map'), loadLeaflet()]);
+export async function mount(root, db, dashboard) {
+  const result = await db.rpc('admin_store_map');
+  let L;
   if (!root.isConnected) return;
   if (result.error) throw Error('Дэлгүүрүүдийг ачаалж чадсангүй.');
   const stores = result.data;
-  let mode = 'map', filter = '', selected, map, pending, editing = false;
+  const phones = new Map(dashboard.packages.map(item=>[item.store_id,item.owner_phone]));
+  let mode = 'list', filter = '', query = '', selected, map, pending, editing = false;
   function draw() {
     map?.remove();
     map = null;
     root.replaceChildren();
+    const search=node('input','',root);
+    search.type='search';search.placeholder='Нэр, утсаар хайх';search.value=query;
+    search.className='search';search.setAttribute('aria-label',search.placeholder);
+    search.oninput=()=>{query=search.value;selected=null;draw();root.querySelector('input').focus();};
     const bar = node('div', '', root);
     bar.className = 'nayadAdminChips';
     for (const [key, title] of [['list','Жагсаалт'], ['map','Газрын зураг']]) {
-      const b = button(bar, title, () => { mode = key; editing = false; draw(); });
+      const b = button(bar, title, async () => { if(key==='map'){try{L=await loadLeaflet();}catch{window.toast?.('Газрын зураг ачаалж чадсангүй.');return;}} if(!root.isConnected)return;mode = key; selected=null;editing = false; draw(); });
       b.classList.toggle('active', mode === key);
       b.setAttribute('aria-pressed', mode === key);
     }
@@ -58,11 +64,13 @@ export async function mount(root, db, manage) {
     }
     select.value = filter;
     select.onchange = () => { filter = select.value; selected = null; editing = false; draw(); };
-    const rows = stores.filter(s => !filter || s.kind === filter);
+    const rows = stores.filter(s => (!filter || s.kind===filter) && [s.name,s.phone,phones.get(s.id)].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
     const list = (parent, entries) => entries.forEach(s => {
-      const b = button(parent, s.name + ' · ' + plans[s.kind][1], () => show(s));
-      b.style.display = 'block';
-      b.style.margin = '6px 0';
+      const b = button(parent,s.name,()=>show(s));
+      b.className='nayadAdminNav';b.style.width='100%';b.style.justifyContent='space-between';
+      const [symbol,label,color]=plans[s.kind];
+      const badge=node('span',symbol,b);badge.title=label;badge.setAttribute('aria-label',label);
+      badge.style.cssText='background:'+color+';color:#222;border-radius:10px;padding:5px 9px';
     });
     const area = node('div','',root);
     let missing;
@@ -88,7 +96,7 @@ export async function mount(root, db, manage) {
         pending = L.circleMarker(e.latlng,{radius:9,color:'#a06b00',fillOpacity:1}).addTo(map);
         details.querySelector('[data-save]').disabled = false;
       });
-      node('p',Object.values(plans).map(p=>p[0]+' '+p[1]).join('　'),root);
+
       missing = rows.filter(s=>!located(s));
     } else list(area,rows);
     const details = node('section','',root);
@@ -104,9 +112,26 @@ export async function mount(root, db, manage) {
       const expires = s.until && !s.until.startsWith('9999');
       const remaining = expires ? Math.max(0,Math.ceil((Date.parse(s.until)-Date.now())/86400000)) : 0;
       node('p',plans[s.kind][1]+(expires?' · '+new Date(s.until).toLocaleDateString('mn-MN')+' хүртэл · '+remaining+' хоног үлдсэн':''),details);
-      button(details,'Дэлгүүр удирдах',()=>manage(s));
-      button(details,'Байршил тохируулах',()=>{
-        if(mode!=='map'){ mode='map'; draw(); detailsEdit(); } else startEdit();
+      const history=node('details','',details);node('summary','Төлбөрийн түүх',history);
+      const members=node('details','',details);node('summary','Эзэмшигч ба гишүүд',members);
+      const waiting=node('p','Ачаалж байна…',history);
+      const pendingMembers=node('p','Ачаалж байна…',members);
+      db.rpc('admin_store_detail',{p_store:s.id}).then(({data,error})=>{
+        if(!waiting.isConnected)return;
+        if(error){waiting.textContent=pendingMembers.textContent='Мэдээлэл ачаалж чадсангүй.';return;}
+        waiting.remove();pendingMembers.remove();
+        for(const order of data.payments)node('p',new Date(order.at).toLocaleDateString('mn-MN')+' · '+order.months+' сарын Plus · '+Number(order.amount).toLocaleString('mn-MN')+' ₮',history);
+        if(!data.payments.length)node('p','Төлбөр бүртгэгдээгүй.',history);
+        for(const m of data.members)node('p',m.name+' · '+({owner:'Эзэмшигч',manager:'Менежер',staff:'Ажилтан'}[m.role]||'Гишүүн'),members);
+      });
+      if(mode==='list'){
+        area.hidden=true;bar.hidden=true;search.hidden=true;
+        const back=button(details,'← Дэлгүүрүүд',()=>{selected=null;draw();});
+        details.prepend(back);
+      }
+      details.scrollIntoView({block:'nearest'});
+      button(details,'Байршил тохируулах',async()=>{
+        if(mode!=='map'){try{L=await loadLeaflet();}catch{window.toast?.('Газрын зураг ачаалж чадсангүй.');return;} if(!root.isConnected)return;mode='map'; draw(); detailsEdit(); } else startEdit();
       });
       function detailsEdit(){root.querySelector('[data-edit]')?.click();}
       details.lastChild.dataset.edit='';
@@ -138,4 +163,52 @@ export async function mount(root, db, manage) {
   draw();
   const observer=new MutationObserver(()=>{if(!root.isConnected){map?.remove();observer.disconnect();}});
   observer.observe(root.parentElement.parentElement,{childList:true,subtree:true});
+}
+
+export async function editStorePin(root,db,store,stillCurrent) {
+  const message = node('p','Ачаалж байна…',root);
+  const [L,result] = await Promise.all([loadLeaflet(),db.rpc('store_map_pin',{p_store:store.id})]);
+  const active=()=>root.isConnected && stillCurrent() && !document.getElementById('modal')?.classList.contains('hide');
+  if(!active())return;
+  if(result.error)throw Error('Байршил уншиж чадсангүй.');
+  const old=result.data;
+  const area=node('div','',root);
+  area.style.cssText='height:34vh;min-height:190px;border-radius:14px;isolation:isolate';
+  const map=L.map(area).setView(located(old||{})?[old.lat,old.lng]:[46.85,103.85],located(old||{})?15:5);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  message.textContent='Дэлгүүрийн цэг NAYAD-ийн админд харагдана. Газрын зураг дээр товшиж эсвэл одоогийн байршлаа ашиглан цэгээ сонгоно уу.';
+  let marker,revision=0;
+  function mark(lat,lng){
+    marker?.remove();
+    marker=L.circleMarker([lat,lng],{radius:9,fillOpacity:1,color:'#9e7200'}).addTo(map);
+  }
+  if(located(old||{}))mark(old.lat,old.lng);
+  const gps=button(root,'Одоогийн байршлаар тэмдэглэх',()=>{
+    if(!navigator.geolocation){message.textContent='Газрын зураг дээр цэгээ сонгоно уу.';return;}
+    const attempt=++revision;
+    gps.disabled=true;
+    navigator.geolocation.getCurrentPosition(pos=>{
+      gps.disabled=false;
+      if(!active()||attempt!==revision)return;
+      const {latitude,longitude}=pos.coords;
+      mark(latitude,longitude);map.setView([latitude,longitude],17);save.disabled=false;
+    },()=>{gps.disabled=false;if(active()&&attempt===revision)message.textContent='Байршил авах боломжгүй. Газрын зураг дээр товшиж сонгоно уу.';},{timeout:12000,maximumAge:0});
+  });
+  const save=button(root,'Байршил хадгалах',async()=>{
+    if(!active()||!marker)return;
+    ++revision;save.disabled=true;gps.disabled=true;map.off('click');
+    const point=marker.getLatLng();
+    try{
+      const {error}=await db.rpc('admin_set_store_pin',{p_store:store.id,p_lat:point.lat,p_lng:point.lng});
+      if(error)throw error;
+      if(active()){window.toast?.('Дэлгүүрийн байршлыг хадгаллаа.');window.showProfileDetails();}
+    }catch{
+      if(active()){message.textContent='Хадгалж чадсангүй. Дахин оролдоно уу.';save.disabled=false;gps.disabled=false;map.on('click',pick);}
+    }
+  });
+  save.disabled=true;
+  function pick(e){++revision;mark(e.latlng.lat,e.latlng.lng);save.disabled=false;}
+  map.on('click',pick);
+  const observer=new MutationObserver(()=>{if(!active()){observer.disconnect();map.remove();}});
+  observer.observe(document.getElementById('modal'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
 }
