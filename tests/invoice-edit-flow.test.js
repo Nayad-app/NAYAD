@@ -92,6 +92,7 @@ Object.assign(values,{
   const validBytes=new Uint8Array([255,216,255,217]).buffer;
   const validImage={name:'photo.jpg',type:'image/jpeg',arrayBuffer:async()=>validBytes};
   for(const arrayBuffer of [async()=>new ArrayBuffer(0),async()=>{throw new Error('Camera file unavailable');}]){
+    context.window.editConfirmedInvoice(invoice.id);
     context.window.selectInvoiceEditFiles([validImage,{name:'empty.jpg',type:'image/jpeg',arrayBuffer}]);
     await context.window.saveConfirmedInvoiceRevision(invoice.id);
     assert.equal(uploads.length,0,'validate all pages before any upload');
@@ -113,5 +114,13 @@ Object.assign(values,{
   await context.window.saveConfirmedInvoiceRevision(invoice.id);
   assert.equal(rpcCalls.at(-1).args.p_images,null,'no selected photo remains optional');
   assert.equal(uploads.length,1);
+  context.window.selectInvoiceEditFiles([validImage]);
+  context.window.selectInvoiceEditFiles([]);
+  context.window.selectInvoiceEditFiles([{...validImage,name:'second.png',type:'image/png'}]);
+  await context.window.saveConfirmedInvoiceRevision(invoice.id);
+  const pages=rpcCalls.at(-1).args.p_images;
+  assert.equal(pages.length,2);
+  assert.match(pages[0].image_path,/edit-1-.*\.jpg$/);
+  assert.match(pages[1].image_path,/edit-2-.*\.png$/);
   console.log('invoice-edit-flow: PASS — paid totals are protected and valid edits preserve payments');
 })().catch(error=>{console.error(error);process.exitCode=1;});

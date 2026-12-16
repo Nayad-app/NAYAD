@@ -468,7 +468,7 @@
       <div class="field"><label>Хугацаандаа төлбөл (₮) — заавал биш</label><input id="reviseInvoiceDiscount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(onTimeAmount(invoice)||'')}"></div>
       <div class="field"><label>Хөнгөлөлтийн эцсийн өдөр — заавал биш</label><input id="reviseInvoiceDiscountDeadline" type="date" value="${esc(invoice.discount_deadline||'')}"></div><div id="reviseInvoiceDiscountHint" class="sub"></div>
       <div class="field"><label>Нэмэлт тэмдэглэл — заавал биш</label><textarea id="reviseInvoiceNote" maxlength="1000" placeholder="Падаантай холбоотой тэмдэглэл">${esc(invoice.note||'')}</textarea></div>
-      <div class="field"><label>Падааны зураг</label><div class="invoiceEditImageRow"><span><b>${imageCount?`${imageCount} зураг хавсаргасан`:'Зураг хавсаргаагүй'}</b><small>Шинэ зураг сонговол одоогийн зургийг солино.</small></span><label class="secondary invoiceEditPicker">Солих<input type="file" accept="image/*" multiple onchange="window.selectInvoiceEditFiles(this.files)"></label></div><div id="invoiceEditPreviews" class="invoiceEditPreviews"></div></div>
+      <div class="field"><label>Падааны зураг</label><div class="invoiceEditImageRow"><span><b id="invoiceEditImageCount" data-count="${imageCount}">${imageCount?`${imageCount} зураг хавсаргасан`:'Зураг хавсаргаагүй'}</b><small>Нэг эсвэл хэд хэдэн зураг сонгоод хадгална уу.</small></span><label class="secondary invoiceEditPicker"><span id="invoiceEditPickerText">Солих</span><input type="file" accept="image/*" multiple onchange="window.selectInvoiceEditFiles(this.files);this.value=''"></label></div><div id="invoiceEditPreviews" class="invoiceEditPreviews"></div></div>
       <div class="actions"><button class="secondary" onclick="window.cancelInvoiceEdit('${esc(invoice.id)}')">Болих</button><button id="saveInvoiceRevisionBtn" class="primary" onclick="window.saveConfirmedInvoiceRevision('${esc(invoice.id)}')">ӨӨРЧЛӨЛТИЙГ ХАДГАЛАХ</button></div>`);
     bindAmountPreview('reviseInvoice');
     document.getElementById('modal')?.classList.add('invoiceFormModal');
@@ -482,18 +482,29 @@
 
   function renderInvoiceEditPreviews(){
     const target=document.getElementById('invoiceEditPreviews');if(!target)return;
+    const count=document.getElementById('invoiceEditImageCount');
+    const picker=document.getElementById('invoiceEditPickerText');
+    if(count){
+      const existing=Number(count.dataset.count)||0;
+      count.textContent=invoiceEditFiles.length ? `${invoiceEditFiles.length} шинэ зураг сонгосон` : existing ? `${existing} зураг хавсаргасан` : 'Зураг хавсаргаагүй';
+    }
+    if(picker)picker.textContent=invoiceEditFiles.length?'Зураг нэмэх':'Солих';
     target.innerHTML=invoiceEditFiles.map((item,index)=>`<div class="invoiceEditPreview"><img src="${esc(item.preview)}" alt="Сонгосон зураг ${index+1}"><button type="button" onclick="window.removeInvoiceEditFile(${index})" aria-label="Зураг хасах">×</button><small>${index+1}</small></div>`).join('');
   }
 
   window.selectInvoiceEditFiles=function(files){
-    clearInvoiceEditFiles();
-    const images=Array.from(files||[]).filter(file=>String(file.type||'').startsWith('image/')).slice(0,20);
-    invoiceEditFiles=images.map(file=>({file,preview:URL.createObjectURL(file)}));
+    if(window.__nayadCriticalOperation)return;
+    const images=Array.from(files||[]).filter(file=>String(file.type||'').startsWith('image/'));
+    const remaining=20-invoiceEditFiles.length;
+    for(const file of images.slice(0,remaining)){
+      invoiceEditFiles.push({file,preview:URL.createObjectURL(file)});
+    }
     renderInvoiceEditPreviews();
-    if((files?.length||0)>20)notify('Нэг падаанд хамгийн ихдээ 20 зураг оруулна.');
+    if(images.length>remaining)notify('Нэг падаанд хамгийн ихдээ 20 зураг оруулна.');
   };
 
   window.removeInvoiceEditFile=function(index){
+    if(window.__nayadCriticalOperation)return;
     const [removed]=invoiceEditFiles.splice(index,1);if(removed?.preview)URL.revokeObjectURL(removed.preview);renderInvoiceEditPreviews();
   };
 
