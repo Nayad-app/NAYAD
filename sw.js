@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v272";
+const CACHE = "nayad-v273";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -37,10 +37,10 @@ const ASSETS = [
   "./notification-settings.js?v=1",
   "./admin-dashboard.js?v=5",
   "./subscription.js?v=6",
-  "./invoice-cloud.js?v=82",
+  "./invoice-cloud.js?v=83",
   "./supplier-cloud.js?v=64",
   "./reports.js?v=5",
-  "./payment-center.js?v=37",
+  "./payment-center.js?v=38",
   "./invoice-cart.js?v=7",
   "./statement-search.js?v=1",
   "./payment-statement.js?v=22",
@@ -89,7 +89,7 @@ function injectScriptBefore(html,anchorSrc,src){
 
 function injectCloudRuntimeBeforeCloudModules(html){
   if(html.includes("./cloud-runtime.js"))return html;
-  const invoiceTag='<script src="./invoice-cloud.js?v=82"></script>';
+  const invoiceTag='<script src="./invoice-cloud.js?v=83"></script>';
   if(html.includes(invoiceTag)){
     return html.replace(invoiceTag,`<script src="./cloud-runtime.js?v=59"></script>${invoiceTag}`);
   }
@@ -119,12 +119,12 @@ function patchDocument(html){
   patched=patched.replace(/\.\/profile-menu\.js\?v=\d+/g,"./profile-menu.js?v=12");
   patched=patched.replace(/\.\/admin-dashboard\.js\?v=\d+/g,"./admin-dashboard.js?v=5");
   patched=patched.replace(/\.\/subscription\.js\?v=\d+/g,"./subscription.js?v=6");
-  patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=82");
-  patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=37");
+  patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=83");
+  patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=38");
   patched=patched.replace(/\.\/member-permissions\.js\?v=\d+/g,"./member-permissions.js?v=4");
   patched=patched.replace(/\.\/supplier-cloud\.js\?v=\d+/g,"./supplier-cloud.js?v=64");
   patched=patched.replace(/\.\/loans\.js\?v=\d+/g,"./loans.js?v=14");
-  patched=injectScriptBefore(patched,"./invoice-cloud.js?v=82","./money-input.js?v=1");
+  patched=injectScriptBefore(patched,"./invoice-cloud.js?v=83","./money-input.js?v=1");
   patched=patched.replace(/\.\/contact-types\.js\?v=\d+/g,"./contact-types.js?v=36");
   patched=injectScriptBefore(patched,"./store-switcher.js?v=69","./registration-onboarding.js?v=2");
   patched=injectScriptAfter(patched,"./store-switcher.js?v=69","./store-recovery.js?v=57");
@@ -143,14 +143,14 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./notification-settings.js?v=1");
   patched=injectScriptAfter(patched,"./company-label.js","./subscription.js?v=6");
   patched=injectCloudRuntimeBeforeCloudModules(patched);
-  patched=injectScriptAfter(patched,"./invoice-cloud.js?v=82","./payment-center.js?v=37");
-  patched=injectScriptAfter(patched,"./payment-center.js?v=37","./loans.js?v=14");
-  patched=injectScriptAfter(patched,"./payment-center.js?v=37","./invoice-cart.js?v=7");
+  patched=injectScriptAfter(patched,"./invoice-cloud.js?v=83","./payment-center.js?v=38");
+  patched=injectScriptAfter(patched,"./payment-center.js?v=38","./loans.js?v=14");
+  patched=injectScriptAfter(patched,"./payment-center.js?v=38","./invoice-cart.js?v=7");
   patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=36");
   patched=injectScriptAfter(patched,"./subscription.js?v=6","./member-permissions.js?v=4");
   patched=injectScript(patched,"./mobile-fix.js?v=46");
   patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=22');
-  patched=injectScriptBefore(patched,"./payment-center.js?v=37","./payment-statement.js?v=22");
+  patched=injectScriptBefore(patched,"./payment-center.js?v=38","./payment-statement.js?v=22");
   patched=injectScriptBefore(patched,"./payment-statement.js?v=22","./statement-search.js?v=1");
   patched=injectScriptBefore(patched,"./loans.js?v=14","./loan-contract-schedule.js?v=2");
   patched=patched.replace(/loan-contract-schedule\.js\?v=\d+/g,'loan-contract-schedule.js?v=2');
@@ -163,7 +163,7 @@ function patchDocument(html){
   patched=patched.replace(/loan-actions\.js\?v=\d+/g,'loan-actions.js?v=2');
   patched=injectScriptAfter(patched,"./loan-payment.js?v=3","./loan-actions.js?v=2");
   patched=patched.replace(/\.\/render\.js(?:\?v=\d+)?(?=")/g,"./render.js?v=2");
-  patched=injectScriptBefore(patched,"./payment-center.js?v=37","./reports.js?v=5");
+  patched=injectScriptBefore(patched,"./payment-center.js?v=38","./reports.js?v=5");
   return patched;
 }
 

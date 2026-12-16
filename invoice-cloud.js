@@ -6,6 +6,7 @@
   let cloudCompanyTarget = null;
   let directInvoiceMode = false;
   let pending = [];
+  let revision = null;
   let invoiceSaving = false;
   let reorderBound = false;
   let dragState = null;
@@ -408,7 +409,7 @@
   };
 
   function clearPending(){
-    pending.forEach(x=>{try{if(x.preview)URL.revokeObjectURL(x.preview)}catch(_){} });
+    pending.forEach(x=>{try{if(x.file && x.preview)URL.revokeObjectURL(x.preview)}catch(_){} });
     pending=[];
     cleanupDrag();
   }
@@ -421,7 +422,7 @@
   }
 
   function reorderByPointer(e){
-    if(!dragState || e.pointerId!==dragState.pointerId)return;
+    if(invoiceSaving || !dragState || e.pointerId!==dragState.pointerId)return;
     if(!dragState.active)return;
     e.preventDefault();
     const box=dragState.box;
@@ -457,6 +458,7 @@
     box.style.webkitUserSelect='none';
 
     box.addEventListener('pointerdown',function(e){
+      if(invoiceSaving)return;
       if(e.pointerType==='mouse' && e.button!==0)return;
       const handle=e.target.closest('.drag');
       if(!handle)return;
@@ -491,12 +493,14 @@
 
   function renderPending(){
     const box=document.getElementById('cloudImageList'); if(!box)return;
-    box.innerHTML=pending.map((x,i)=>`<div class="imageItem" data-index="${i}"><div class="drag" style="touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none">☷</div><img src="${x.preview}" alt="page ${i+1}"><div class="meta"><b>${i+1}-р хуудас</b><span>${esc(x.name)}</span><span class="pageBadge">Хуудас ${i+1}</span></div><button type="button" onclick="window.__removeCloudInvoiceImage(${i})">✕</button></div>`).join('');
+    box.innerHTML=pending.map((x,i)=>`<div class="imageItem" data-index="${i}"><div class="drag" style="touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none">☷</div><img src="${esc(x.preview)}" alt="page ${i+1}"><div class="meta"><b>${i+1}-р хуудас</b><span>${esc(x.name)}</span><span class="pageBadge">Хуудас ${i+1}</span></div><button type="button" onclick="window.__removeCloudInvoiceImage(${i})">✕</button></div>`).join('');
     bindReorder();
   }
-  window.__removeCloudInvoiceImage=function(i){ if(invoiceSaving){notify('Падаан хадгалагдаж байна.');return;} const x=pending[i]; if(x?.preview)URL.revokeObjectURL(x.preview); pending.splice(i,1); renderPending(); };
+  window.__removeCloudInvoiceImage=function(i){ if(invoiceSaving){notify('Падаан хадгалагдаж байна.');return;} const x=pending[i]; if(x?.file && x.preview)URL.revokeObjectURL(x.preview); pending.splice(i,1); renderPending(); };
   function addFiles(files){
+    if(invoiceSaving)return;
     for(const file of files||[]){
+      if(revision && pending.length>=20){notify('Нэг падаанд хамгийн ихдээ 20 зураг оруулна.');break;}
       if(!file.type.startsWith('image/')){notify('Зөвхөн зураг сонгоно уу.');continue;}
       pending.push({file,preview:URL.createObjectURL(file),name:file.name||('page-'+(pending.length+1))});
     }
@@ -591,7 +595,22 @@
       document.querySelector('#cloudICompanyOptions .cloudInvoiceCompanyOption')?.focus();
     }
   };
-  window.invoice=function(id,draftId){
+  window.openInvoiceRevision=async function(company,invoice){
+    try{
+      const {data:rows,error}=await client().from('invoice_images').select('image_url,image_path,page_number').eq('invoice_id',invoice.id).order('page_number',{ascending:true});
+      if(error)throw error;
+      const images=await resolveInvoiceImageRows(rows);
+      if(!images.length){
+        for(const url of invoice.image_urls?.length?invoice.image_urls:[invoice.image_url].filter(Boolean)){
+          images.push({image_url:url,resolved_url:url});
+        }
+      }
+      const pages=images.map(row=>({row,preview:row.resolved_url,name:''}));
+      openInvoiceForm(company.id,null,{invoice,pages});
+    }catch(error){notify(error?.message||'Падааны зургуудыг уншиж чадсангүй.');}
+  };
+  window.invoice=function(id,draftId){return openInvoiceForm(id,draftId,null);};
+  function openInvoiceForm(id,draftId,edit){
     if(invoiceSaving){notify('Өмнөх падаан хадгалагдаж байна.');return;}
     const direct=id==null||id==='';
     directInvoiceMode=direct;
@@ -600,9 +619,11 @@
     cloudCompanyId=direct?null:id;
     const company=direct?null:currentCompany(id);
     if(!direct&&!company){notify('Харилцагч олдсонгүй.');return;}
-    const draft=company?(company.invoices||[]).find(item=>String(item.id)===String(draftId||'')&&item.status==='draft')||null:null;
+    revision=edit;
+    const draft=edit?edit.invoice:company?(company.invoices||[]).find(item=>String(item.id)===String(draftId||'')&&item.status==='draft')||null:null;
     cloudCompanyTarget=company?invoiceTarget(company,draft):null;
     clearPending();
+    if(edit)pending=[...edit.pages];
     reorderBound=false;
     const today=new Date().toISOString().slice(0,10);
     if(direct)ensureDirectInvoiceCompanyStyles();
@@ -614,13 +635,13 @@
       <div class="field"><label>Нийт дүн</label><input id="cloudIAmount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(Number(draft?.amount)||'')}" placeholder="0"></div>
       <div class="field"><label>Хугацаандаа төлбөл (₮) — заавал биш</label><input id="cloudIDiscount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(onTimeAmount(draft)||'')}" placeholder="Жишээ: 96,000"></div>
       <div class="field"><label>Хөнгөлөлтийн эцсийн өдөр — заавал биш</label><input id="cloudIDiscountDeadline" type="date" value="${esc(draft?.discount_deadline||'')}"></div><div id="cloudIDiscountHint" class="sub"></div>
-      <div class="field"><label>Нэмэлт тэмдэглэл — заавал биш</label><textarea id="cloudINote" maxlength="500" placeholder="Шаардлагатай зүйлээ тэмдэглэнэ үү">${esc(draft?.note||'')}</textarea></div>
+      <div class="field"><label>Нэмэлт тэмдэглэл — заавал биш</label><textarea id="cloudINote" maxlength="${edit?1000:500}" placeholder="Шаардлагатай зүйлээ тэмдэглэнэ үү">${esc(draft?.note||'')}</textarea></div>
       <div class="field"><label>Падааны зураг — заавал биш, олон хуудас нэмэх боломжтой</label>
         <div class="imageTools"><button type="button" class="secondary" onclick="document.getElementById('cloudGalleryInput').click()">🖼️ Зураг сонгох</button><button type="button" class="secondary" onclick="document.getElementById('cloudCameraInput').click()">📷 Камераар авах</button></div>
         <input id="cloudGalleryInput" type="file" accept="image/*" multiple class="hide"><input id="cloudCameraInput" type="file" accept="image/*" capture="environment" class="hide">
         <div class="sub" style="margin-top:7px">Зүүн талын ☷ тэмдэг дээр дараад шууд дээш/доош чирж дарааллыг солино.</div><div id="cloudImageList" class="imageList"></div>
       </div>
-      <div class="actions"><button class="secondary" onclick="window.__cancelCloudInvoice()">Болих</button><button id="cloudConfirmInvoiceBtn" class="primary" onclick="window.__saveCloudInvoice()">ПАДААН БҮРТГЭХ</button></div>`);
+      <div class="actions"><button class="secondary" onclick="window.__cancelCloudInvoice()">Болих</button><button id="cloudConfirmInvoiceBtn" class="primary" onclick="window.__saveCloudInvoice()">${edit?'ХАДГАЛАХ':'ПАДААН БҮРТГЭХ'}</button></div>`);
     bindAmountPreview('cloudI');
     document.getElementById('modal')?.classList.add('invoiceFormModal');
     document.getElementById('sheet')?.classList.add('invoiceFormSheet');
@@ -637,7 +658,7 @@
     renderPending();
   };
   window.openDirectInvoice=function(){window.invoice(null);};
-  window.__cancelCloudInvoice=function(){if(invoiceSaving){notify('Падаан хадгалагдаж байна.');return;}cloudCompanyTarget=null;directInvoiceMode=false;clearPending();close();};
+  window.__cancelCloudInvoice=function(){if(invoiceSaving){notify('Падаан хадгалагдаж байна.');return;}cloudCompanyTarget=null;directInvoiceMode=false;revision=null;clearPending();close();};
 
   document.addEventListener('click',event=>{
     if(!event.target?.closest?.('#cloudInvoiceCompanyPicker'))setDirectInvoiceCompaniesOpen(false);
@@ -645,6 +666,15 @@
 
   window.__saveCloudInvoice=async function(){
     if(invoiceSaving){notify('Падаан хадгалагдаж байна.');return;}
+    if(revision){
+      invoiceSaving=true;
+      try{
+        const changed=pending.length!==revision.pages.length || pending.some((page,i)=>page!==revision.pages[i]);
+        const saved=await window.saveConfirmedInvoiceRevision(revision.invoice.id,changed?[...pending]:null,revision.pages);
+        if(saved){revision=null;clearPending();}
+      }finally{invoiceSaving=false;}
+      return;
+    }
     if(directInvoiceMode){
       const companyId=val('cloudICompany'),company=cloudCompanyTarget?currentCompany(cloudCompanyTarget):currentCompany(companyId);
       if(!company){notify('Харилцагч сонгоно уу.');return;}
@@ -757,7 +787,7 @@
           }
           else{local.companies.push({...company,supabase_supplier_id:supplierId,invoices:[...(company.invoices||[]),inv]});}
           try{writeLocal(local);}catch(cacheError){console.warn('Invoice local cache:',cacheError);}
-          cloudCompanyTarget=null;directInvoiceMode=false;clearPending();close();applyLocalData(local,true);
+          cloudCompanyTarget=null;directInvoiceMode=false;revision=null;clearPending();close();applyLocalData(local,true);
           notify('Падаан бүртгэгдлээ.');
           setTimeout(()=>window.__nayadStartCloudSync?.({reason:'invoice-saved',force:true}).catch(()=>{}),0);
         }catch(error){

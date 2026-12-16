@@ -32,7 +32,7 @@
     button.copyTimer=setTimeout(()=>button.innerHTML=copyIcon,2200);
   };
   let unreadNotifications=[];
-  let invoiceEditFiles=[];
+
   let invoiceDeleteCountdownTimer=null;
   let invoiceDeleteCountdownToken=0;
 
@@ -457,70 +457,20 @@
   window.editConfirmedInvoice=function(invoiceId){
     const invoice=invoiceById(invoiceId),company=companyForInvoice(invoiceId);if(!invoice||!company)return;
     if((invoice.status||'confirmed')!=='confirmed'){notify('Цуцалсан падааныг засах боломжгүй.');return;}
-    clearInvoiceEditFiles();
-    const paid=Number(invoice.paid)||0,balance=balanceOf(invoice),imageCount=Number(invoice.image_count)||(invoice.image_urls||[]).length||(invoice.image_url?1:0);
-    open(`<div class="row"><h2 style="margin:0">Падаан засах</h2><button type="button" class="secondary" aria-label="Хаах" onclick="window.cancelInvoiceEdit('${esc(invoice.id)}')">✕</button></div><p class="sub">Падааны мэдээллийг хүссэн үедээ засна.</p><div class="agreementInfo invoiceEditNotice"><b>ⓘ</b><span>Төлсөн мөнгө өөрчлөгдөхгүй. Нийт дүнг төлсөн дүнгээс бага болгох боломжгүй.</span></div><div class="card invoiceEditSupplier"><small>Харилцагч</small><b>${esc(company.name)}</b><span>${esc(invoice.no||'Дугааргүй')}</span></div>
-      <div class="field"><label>Падааны нийт дүн</label><input id="reviseInvoiceAmount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(Number(invoice.amount)||'')}"></div>
-      <div class="invoicePaidGrid"><span>Өмнө төлсөн<b>${amount(paid)}</b></span><span>Одоогийн үлдэгдэл<b>${amount(balance)}</b></span></div>
-      <div class="field"><label>Падааны огноо</label><input id="reviseInvoiceDate" type="date" value="${esc(invoice.date||today())}"></div>
-      <div class="field"><label>Төлөх хугацаа</label><input id="reviseInvoiceDueDate" type="date" value="${esc(invoice.due_date||'')}"></div>
-      <div class="field"><label>Падааны дугаар</label><input id="reviseInvoiceNo" maxlength="120" value="${esc(invoice.no||'')}"></div>
-      <div class="field"><label>Хугацаандаа төлбөл (₮) — заавал биш</label><input id="reviseInvoiceDiscount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(onTimeAmount(invoice)||'')}"></div>
-      <div class="field"><label>Хөнгөлөлтийн эцсийн өдөр — заавал биш</label><input id="reviseInvoiceDiscountDeadline" type="date" value="${esc(invoice.discount_deadline||'')}"></div><div id="reviseInvoiceDiscountHint" class="sub"></div>
-      <div class="field"><label>Нэмэлт тэмдэглэл — заавал биш</label><textarea id="reviseInvoiceNote" maxlength="1000" placeholder="Падаантай холбоотой тэмдэглэл">${esc(invoice.note||'')}</textarea></div>
-      <div class="field"><label>Падааны зураг</label><div class="invoiceEditImageRow"><span><b id="invoiceEditImageCount" data-count="${imageCount}">${imageCount?`${imageCount} зураг хавсаргасан`:'Зураг хавсаргаагүй'}</b><small>Нэг эсвэл хэд хэдэн зураг сонгоод хадгална уу.</small></span><label class="secondary invoiceEditPicker"><span id="invoiceEditPickerText">Солих</span><input type="file" accept="image/*" multiple onchange="window.selectInvoiceEditFiles(this.files);this.value=''"></label></div><div id="invoiceEditPreviews" class="invoiceEditPreviews"></div></div>
-      <div class="actions"><button class="secondary" onclick="window.cancelInvoiceEdit('${esc(invoice.id)}')">Болих</button><button id="saveInvoiceRevisionBtn" class="primary" onclick="window.saveConfirmedInvoiceRevision('${esc(invoice.id)}')">ӨӨРЧЛӨЛТИЙГ ХАДГАЛАХ</button></div>`);
-    bindAmountPreview('reviseInvoice');
-    document.getElementById('modal')?.classList.add('invoiceFormModal');
-    document.getElementById('sheet')?.classList.add('invoiceFormSheet');
+    return window.openInvoiceRevision(company,invoice);
   };
-
-  function clearInvoiceEditFiles(){
-    for(const item of invoiceEditFiles){if(item.preview)URL.revokeObjectURL(item.preview);}
-    invoiceEditFiles=[];
-  }
-
-  function renderInvoiceEditPreviews(){
-    const target=document.getElementById('invoiceEditPreviews');if(!target)return;
-    const count=document.getElementById('invoiceEditImageCount');
-    const picker=document.getElementById('invoiceEditPickerText');
-    if(count){
-      const existing=Number(count.dataset.count)||0;
-      count.textContent=invoiceEditFiles.length ? `${invoiceEditFiles.length} шинэ зураг сонгосон` : existing ? `${existing} зураг хавсаргасан` : 'Зураг хавсаргаагүй';
-    }
-    if(picker)picker.textContent=invoiceEditFiles.length?'Зураг нэмэх':'Солих';
-    target.innerHTML=invoiceEditFiles.map((item,index)=>`<div class="invoiceEditPreview"><img src="${esc(item.preview)}" alt="Сонгосон зураг ${index+1}"><button type="button" onclick="window.removeInvoiceEditFile(${index})" aria-label="Зураг хасах">×</button><small>${index+1}</small></div>`).join('');
-  }
-
-  window.selectInvoiceEditFiles=function(files){
-    if(window.__nayadCriticalOperation)return;
-    const images=Array.from(files||[]).filter(file=>String(file.type||'').startsWith('image/'));
-    const remaining=20-invoiceEditFiles.length;
-    for(const file of images.slice(0,remaining)){
-      invoiceEditFiles.push({file,preview:URL.createObjectURL(file)});
-    }
-    renderInvoiceEditPreviews();
-    if(images.length>remaining)notify('Нэг падаанд хамгийн ихдээ 20 зураг оруулна.');
-  };
-
-  window.removeInvoiceEditFile=function(index){
-    if(window.__nayadCriticalOperation)return;
-    const [removed]=invoiceEditFiles.splice(index,1);if(removed?.preview)URL.revokeObjectURL(removed.preview);renderInvoiceEditPreviews();
-  };
-
-  window.cancelInvoiceEdit=function(invoiceId){clearInvoiceEditFiles();window.showInvoiceDetails(invoiceId);};
 
   async function removeInvoiceStoragePaths(paths){
     const clean=Array.from(new Set((paths||[]).filter(Boolean)));if(!clean.length)return;
     const {error}=await sb().storage.from('invoice-images').remove(clean);if(error)throw error;
   }
 
-  window.saveConfirmedInvoiceRevision=async function(invoiceId){
+  window.saveConfirmedInvoiceRevision=async function(invoiceId,pages=null,originalPages=[]){
     const invoice=invoiceById(invoiceId),company=companyForInvoice(invoiceId);if(!invoice||!company)return;
     const input=id=>document.getElementById(id)?.value||'';
-    const invoiceDate=input('reviseInvoiceDate'),dueDate=input('reviseInvoiceDueDate'),invoiceNo=input('reviseInvoiceNo').trim();
-    const invoiceAmount=moneyInputValue(input('reviseInvoiceAmount')),discountPercent=amountDiscount(invoiceAmount,input('reviseInvoiceDiscount'));
-    const discountDeadline=input('reviseInvoiceDiscountDeadline')||null,note=input('reviseInvoiceNote').trim()||null,paid=Number(invoice.paid)||0;
+    const invoiceDate=input('cloudIDate'),dueDate=input('cloudIDueDate'),invoiceNo=input('cloudINo').trim();
+    const invoiceAmount=moneyInputValue(input('cloudIAmount')),discountPercent=amountDiscount(invoiceAmount,input('cloudIDiscount'));
+    const discountDeadline=input('cloudIDiscountDeadline')||null,note=input('cloudINote').trim()||null,paid=Number(invoice.paid)||0;
     if(!invoiceDate||!dueDate||!Number.isFinite(invoiceAmount)||invoiceAmount<=0){notify('Огноо, төлөх хугацаа болон зөв дүн оруулна уу.');return;}
     if(invoiceAmount<paid){notify(`Нийт дүнг төлсөн ${amount(paid)}-өөс бага болгох боломжгүй.`);return;}
     if(dueDate<invoiceDate){notify('Төлөх хугацаа падааны өдрөөс өмнө байж болохгүй.');return;}
@@ -528,7 +478,7 @@
     if(discountPercent>0&&discountDeadline&&(discountDeadline<invoiceDate||discountDeadline>dueDate)){notify('Хөнгөлөлтийн өдөр падааны огноо болон төлөх хугацааны хооронд байна.');return;}
     if(discountPercent>0&&!discountDeadline){notify('Хөнгөлөлтийн эцсийн өдрийг оруулна уу.');return;}
     if(window.__nayadCriticalOperation){notify('Өмнөх хадгалалт дууссаны дараа дахин оролдоно уу.');return;}
-    const button=document.getElementById('saveInvoiceRevisionBtn');if(button){button.disabled=true;button.textContent='Хадгалж байна...';}
+    const button=document.getElementById('cloudConfirmInvoiceBtn');if(button){button.disabled=true;button.textContent='Хадгалж байна...';}
     const operationToken='invoice-edit:'+crypto.randomUUID();
     window.__nayadCriticalOperation=operationToken;
     const uploadedPaths=[],newImages=[];let remoteComplete=false;
@@ -538,9 +488,19 @@
       // Snapshot every selected image before uploading or changing the invoice.
       // iOS camera Files can have a preview while their upload body is unavailable.
       const preparedImages=[];
-      for(let index=0;index<invoiceEditFiles.length;index++){
-        const original=invoiceEditFiles[index].file;
+      for(let index=0;index<(pages?.length||0);index++){
+        const page=pages[index];
+        if(page.row?.image_path){
+          preparedImages.push({row:page.row});
+          continue;
+        }
+        let original=page.file;
         try{
+          if(!original && page.row){
+            const response=await fetch(page.preview);
+            if(!response.ok)throw new Error('Unreadable image');
+            original=await response.blob();
+          }
           const file=typeof window.compressInvoiceImage==='function'?await window.compressInvoiceImage(original):original;
           if(!file||typeof file.arrayBuffer!=='function')throw new Error('Unreadable image');
           const content=await file.arrayBuffer();
@@ -553,6 +513,10 @@
       }
       for(let index=0;index<preparedImages.length;index++){
         const file=preparedImages[index];
+        if(file.row){
+          newImages.push({image_path:file.row.image_path,image_url:file.row.image_url||sb().storage.from('invoice-images').getPublicUrl(file.row.image_path).data.publicUrl,page_number:index+1});
+          continue;
+        }
         const sourceExtension=(file.name.split('.').pop()||'jpg').toLowerCase();
         const extension=['jpg','jpeg','png','webp','gif','heic','heif'].includes(sourceExtension)?sourceExtension:'jpg';
         const path=`${storeId}/${supplierId}/${invoiceId}/edit-${index+1}-${Date.now()}-${crypto.randomUUID()}.${extension}`;
@@ -564,21 +528,24 @@
         const imageUrl=urlData?.publicUrl||'';if(!imageUrl)throw new Error('Зургийн холбоос үүссэнгүй.');
         newImages.push({image_url:imageUrl,image_path:path,page_number:index+1});
       }
-      const {error}=await sb().rpc('edit_confirmed_invoice',{p_invoice_id:invoiceId,p_invoice_no:invoiceNo||null,p_invoice_date:invoiceDate,p_due_date:dueDate,p_amount:invoiceAmount,p_discount_percent:discountPercent,p_discount_deadline:discountDeadline,p_note:note,p_images:newImages.length?newImages:null});
+      const {error}=await sb().rpc('edit_confirmed_invoice',{p_invoice_id:invoiceId,p_invoice_no:invoiceNo||null,p_invoice_date:invoiceDate,p_due_date:dueDate,p_amount:invoiceAmount,p_discount_percent:discountPercent,p_discount_deadline:discountDeadline,p_note:note,p_images:pages===null?null:newImages});
       if(error)throw error;
       remoteComplete=true;
       window.NayadStatement?.invalidate?.();
-      const oldPaths=Array.isArray(invoice.image_paths)?invoice.image_paths:(invoice.image_path?[invoice.image_path]:[]);
-      if(newImages.length&&oldPaths.length){try{await removeInvoiceStoragePaths(oldPaths);}catch(error){console.warn('Old invoice images cleanup:',error);}}
-      clearInvoiceEditFiles();
+      if(pages!==null){
+        const kept=new Set(newImages.map(image=>image.image_path));
+        const removed=originalPages.map(page=>page.row?.image_path).filter(path=>path&&!kept.has(path));
+        try{await removeInvoiceStoragePaths(removed);}catch(error){console.warn('Old invoice images cleanup:',error);}
+      }
       close();
       try{await window.__nayadStartCloudSync?.({reason:'confirmed-invoice-edited',force:true});}catch(error){console.warn('Invoice edit refresh:',error);}
       try{render();}catch(_){}
       notify('Падааны өөрчлөлт хадгалагдлаа.');
+      return true;
     }catch(error){
       console.error('Invoice edit:',error);
       if(!remoteComplete&&uploadedPaths.length){try{await removeInvoiceStoragePaths(uploadedPaths);}catch(cleanupError){console.warn('Invoice edit compensation:',cleanupError);}}
-      notify(remoteComplete?'Падаан хадгалагдсан. Мэдээллээ дахин ачаална уу.':(error?.message||'Падаан засахад алдаа гарлаа.'));if(button&&!remoteComplete){button.disabled=false;button.textContent='ӨӨРЧЛӨЛТИЙГ ХАДГАЛАХ';}
+      notify(remoteComplete?'Падаан хадгалагдсан. Мэдээллээ дахин ачаална уу.':(error?.message||'Падаан засахад алдаа гарлаа.'));if(button&&!remoteComplete){button.disabled=false;button.textContent='ХАДГАЛАХ';}
     }
     finally{if(window.__nayadCriticalOperation===operationToken)delete window.__nayadCriticalOperation;}
   };

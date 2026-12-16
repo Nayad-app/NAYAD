@@ -66,7 +66,7 @@ assert.match(source,/window\.showInvoiceDetails=async function\(invoiceId\)/,'an
 assert.match(source,/window\.editConfirmedInvoice=function\(invoiceId\)/,'a confirmed invoice needs an edit form');
 assert.match(source,/edit_confirmed_invoice/,'the edit form must use the audited database RPC');
 assert.match(source,/if\(invoiceAmount<paid\)/,'the browser must reject totals below the already-paid amount');
-assert.match(source,/p_images:newImages\.length\?newImages:null/,'invoice image replacement must be committed through the edit RPC');
+assert.match(source,/p_images:pages===null\?null:newImages/,'invoice image replacement must be committed through the edit RPC');
 assert.match(source,/onclick="window\.showInvoiceDetails/,'payment order rows must be tappable for details');
 assert.match(source,/html\.nightMode \.dueRow\{background:#1D1D1B/,'payment order cards must remain dark in Night mode');
 assert.match(source,/html\.nightMode \.dueDetails b\{color:#F4F4EF/,'supplier names must stay readable in Night mode');
