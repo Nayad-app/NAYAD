@@ -38,8 +38,8 @@ assert.doesNotMatch(edge,/\.insert\(|\.update\(|\.delete\(/,'the approved dashbo
 assert.match(config,/\[functions\.admin-dashboard\]\s*verify_jwt\s*=\s*true/);
 
 // The feature remains inside Profile and is included in the installed PWA shell.
-assert.match(index,/\.\/profile-menu\.js\?v=12[\s\S]*\.\/admin-dashboard\.js\?v=4/);
-assert.match(sw,/\.\/admin-dashboard\.js\?v=4/);
+assert.match(index,/\.\/profile-menu\.js\?v=12[\s\S]*\.\/admin-dashboard\.js\?v=5/);
+assert.match(sw,/\.\/admin-dashboard\.js\?v=5/);
 assert.match(source,/Админы удирдлага/);
 assert.match(source,/Хэрэглэгч ба бүртгэл/);
 assert.match(source,/Багцын удирдлага/);

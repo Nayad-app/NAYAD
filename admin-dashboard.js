@@ -25,6 +25,20 @@
   .nayadAdminEmpty,.nayadAdminLoading{padding:34px 18px;border:1px solid #E3E3DD;border-radius:17px;background:#fff;color:#777;text-align:center;font-size:12px;line-height:1.5}.nayadAdminRetry{margin-top:12px;padding:10px 16px;background:#FFC400;color:#171300}
   html.nightMode .nayadAdminShell,html.nightMode .nayadAdminTop{background:#151716;color:#F4F4EF}html.nightMode .nayadAdminTop{border-bottom-color:#313431}html.nightMode .nayadAdminStat,html.nightMode .nayadAdminNav,html.nightMode .nayadAdminCard,html.nightMode .nayadAdminSearch input,html.nightMode .nayadAdminRevenue,html.nightMode .nayadAdminDateFilter{background:#1D201E;color:#F4F4EF;border-color:#343735}html.nightMode .nayadAdminRegistration{background:#242725}html.nightMode .nayadAdminBack,html.nightMode .nayadAdminNavIcon,html.nightMode .nayadAdminStoreIcon{background:#292C2A;color:#D5D7D3}html.nightMode .nayadAdminChip{background:#1D201E;border-color:#343735;color:#D8DAD6}html.nightMode .nayadAdminChip.active{background:#D8A400;color:#151300;border-color:#D8A400}
   @media(max-width:370px){.nayadAdminBody{padding-left:14px;padding-right:14px}.nayadAdminTop{padding-left:14px;padding-right:14px}.nayadAdminTitle{font-size:27px}.nayadAdminSecure span{display:none}.nayadAdminStat{padding:11px}.nayadAdminStatIcon{width:34px;height:34px;flex-basis:34px}.nayadAdminStat b{font-size:22px}.nayadAdminPaymentStats{grid-template-columns:1fr}.nayadAdminPaymentStats .nayadAdminStat{min-height:68px}.nayadAdminPaymentStats .nayadAdminStat small{font-size:10px}}
+  main.nayadAdminShell{padding:0;box-sizing:border-box}
+  .nayadStoreBody{padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+  .nayadStoreBody .nayadAdminTitle{font-size:20px;line-height:24px;letter-spacing:-.4px}
+  .nayadAdminShell:has(.nayadStoreBody) .nayadAdminTop{padding:calc(4px + env(safe-area-inset-top)) 12px 4px}
+  .nayadAdminShell:has(.nayadStoreBody) .nayadAdminBack{width:32px;height:32px}
+  #adminStoreMap .search{box-sizing:border-box;height:34px;padding:0 9px;margin:6px 0 4px;border-radius:7px;box-shadow:none;font-size:16px}
+  #adminStoreMap .nayadAdminChips{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px;margin:0 0 4px;padding:0}
+  #adminStoreMap .nayadAdminChips[hidden]{display:none}
+  #adminStoreMap .nayadAdminChips :is(button,select){height:30px;min-height:30px;min-width:0;padding:0 8px;border-radius:6px;font-size:12px}
+  #adminStoreMap select{max-width:100%;color:var(--text);background:var(--surface);border:1px solid var(--line)}
+  .storeDirectoryRow{display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:32px;margin:0;padding:3px 5px;text-align:left;font-size:14px;line-height:20px;font-weight:600;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+  .storeDirectoryRow:focus-visible{outline:2px solid #c28b00;outline-offset:-2px}
+  .storeDirectoryName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .storeDirectoryBadge{display:grid;place-items:center;border-radius:5px;width:20px;height:20px;color:#252525;font-size:13px}
   </style>`;
 
   const ICON={
@@ -218,9 +232,9 @@
     if(state.error){target.innerHTML=header()+`<div class="nayadAdminBody">${heading('Админы удирдлага')}<div class="nayadAdminEmpty">${esc(state.error)}<br><button class="nayadAdminRetry" type="button" onclick="showNayadAdmin('${esc(state.view)}')">Дахин оролдох</button></div></div>`;return;}
     if(!state.data)return;
     if(state.view==='stores'){
-      target.innerHTML=header()+'<div class="nayadAdminBody">'+heading('Дэлгүүрүүд')+'<div id="adminStoreMap">Ачаалж байна…</div></div>';
+      target.innerHTML=header()+'<div class="nayadAdminBody nayadStoreBody"><h1 class="nayadAdminTitle" id="nayadAdminTitle">Дэлгүүрүүд</h1><div id="adminStoreMap">Ачаалж байна…</div></div>';
       const container=target.querySelector('#adminStoreMap');
-      import('./admin-store-map.js?v=2').then(module=>module.mount(container,client(),state.data)).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
+      import('./admin-store-map.js?v=3').then(module=>module.mount(container,client(),state.data)).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
       return;
     }
     const content=state.view==='users'?renderUsers(state.data):state.view==='packages'?renderPackages(state.data):state.view==='payments'?renderPayments(state.data):renderHome(state.data);
@@ -265,7 +279,7 @@
           if(!matches())return;
           window.sheet('<h2>'+esc(store.name)+'</h2><div id="storePinEditor"></div><button class="secondary full" onclick="showProfileDetails()">Буцах</button>');
           const editor=document.getElementById('storePinEditor');
-          try{const module=await import('./admin-store-map.js?v=2');await module.editStorePin(editor,client(),store,matches);}
+          try{const module=await import('./admin-store-map.js?v=3');await module.editStorePin(editor,client(),store,matches);}
           catch{editor.textContent='Байршил ачаалж чадсангүй.';}
         };
         form.appendChild(pin);

@@ -66,11 +66,12 @@ export async function mount(root, db, dashboard) {
     select.onchange = () => { filter = select.value; selected = null; editing = false; draw(); };
     const rows = stores.filter(s => (!filter || s.kind===filter) && [s.name,s.phone,phones.get(s.id)].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
     const list = (parent, entries) => entries.forEach(s => {
-      const b = button(parent,s.name,()=>show(s));
-      b.className='nayadAdminNav';b.style.width='100%';b.style.justifyContent='space-between';
+      const b = button(parent,'',()=>show(s));
+      b.className='storeDirectoryRow';
+      node('span',s.name,b).className='storeDirectoryName';
       const [symbol,label,color]=plans[s.kind];
       const badge=node('span',symbol,b);badge.title=label;badge.setAttribute('aria-label',label);
-      badge.style.cssText='background:'+color+';color:#222;border-radius:10px;padding:5px 9px';
+      badge.className='storeDirectoryBadge';badge.style.backgroundColor=color;
     });
     const area = node('div','',root);
     let missing;
