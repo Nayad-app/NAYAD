@@ -43,6 +43,12 @@ export function fillTemplate(book,choices,initial){
   const sheet=book.addWorksheet('Падаан'),list=book.addWorksheet('Харилцагчид');
   sheet.addRow(['Харилцагч',...requiredHeaders]).font={bold:true};
   sheet.columns.forEach((col,i)=>{col.width=i===0?38:20;});
+  for(const column of [2,3])sheet.getColumn(column).numFmt='yyyy"."mm"."dd';
+  sheet.getColumn(4).numFmt='#,##0" ₮"';
+  sheet.addConditionalFormatting({
+    ref:`D2:D${limit+1}`,
+    rules:[{type:'expression',formulae:['MOD(D2,1)<>0'],style:{numFmt:'#,##0.00" ₮"'}}]
+  });
   const options=contactOptions(choices);
   list.addRow(['Харилцагч','ID',choices[0].target.storeId]);
   for(const {choice,label} of options)list.addRow([label,key(choice)]);

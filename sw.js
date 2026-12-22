@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v290";
+const CACHE = "nayad-v291";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -37,7 +37,7 @@ const ASSETS = [
   "./notification-settings.js?v=1",
   "./admin-dashboard.js?v=6",
   "./subscription.js?v=6",
-  "./invoice-cloud.js?v=88",
+  "./invoice-cloud.js?v=89",
   "./supplier-cloud.js?v=64",
   "./reports.js?v=5",
   "./payment-center.js?v=38",
@@ -89,7 +89,7 @@ function injectScriptBefore(html,anchorSrc,src){
 
 function injectCloudRuntimeBeforeCloudModules(html){
   if(html.includes("./cloud-runtime.js"))return html;
-  const invoiceTag='<script src="./invoice-cloud.js?v=88"></script>';
+  const invoiceTag='<script src="./invoice-cloud.js?v=89"></script>';
   if(html.includes(invoiceTag)){
     return html.replace(invoiceTag,`<script src="./cloud-runtime.js?v=59"></script>${invoiceTag}`);
   }
@@ -119,12 +119,12 @@ function patchDocument(html){
   patched=patched.replace(/\.\/profile-menu\.js\?v=\d+/g,"./profile-menu.js?v=12");
   patched=patched.replace(/\.\/admin-dashboard\.js\?v=\d+/g,"./admin-dashboard.js?v=6");
   patched=patched.replace(/\.\/subscription\.js\?v=\d+/g,"./subscription.js?v=6");
-  patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=88");
+  patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=89");
   patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=38");
   patched=patched.replace(/\.\/member-permissions\.js\?v=\d+/g,"./member-permissions.js?v=4");
   patched=patched.replace(/\.\/supplier-cloud\.js\?v=\d+/g,"./supplier-cloud.js?v=64");
   patched=patched.replace(/\.\/loans\.js\?v=\d+/g,"./loans.js?v=14");
-  patched=injectScriptBefore(patched,"./invoice-cloud.js?v=88","./money-input.js?v=1");
+  patched=injectScriptBefore(patched,"./invoice-cloud.js?v=89","./money-input.js?v=1");
   patched=patched.replace(/\.\/contact-types\.js\?v=\d+/g,"./contact-types.js?v=38");
   patched=injectScriptBefore(patched,"./store-switcher.js?v=70","./registration-onboarding.js?v=2");
   patched=injectScriptAfter(patched,"./store-switcher.js?v=70","./store-recovery.js?v=58");
@@ -143,7 +143,7 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./notification-settings.js?v=1");
   patched=injectScriptAfter(patched,"./company-label.js","./subscription.js?v=6");
   patched=injectCloudRuntimeBeforeCloudModules(patched);
-  patched=injectScriptAfter(patched,"./invoice-cloud.js?v=88","./payment-center.js?v=38");
+  patched=injectScriptAfter(patched,"./invoice-cloud.js?v=89","./payment-center.js?v=38");
   patched=injectScriptAfter(patched,"./payment-center.js?v=38","./loans.js?v=14");
   patched=injectScriptAfter(patched,"./payment-center.js?v=38","./invoice-cart.js?v=7");
   patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=38");

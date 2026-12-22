@@ -657,7 +657,7 @@
         : String(target.localId)===String(cloudCompanyTarget.localId));
       excel.disabled=true;
       try{
-        const importer=await import('./invoice-import.mjs?v=5');
+        const importer=await import('./invoice-import.mjs?v=6');
         if(!excel.isConnected)return;
         importer.openImport(choices,initial,async rows=>{
           if(window.__nayadCriticalOperation)throw new Error('Өмнөх хадгалалт дууссаны дараа оролдоно уу.');

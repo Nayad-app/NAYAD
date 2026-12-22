@@ -48,8 +48,8 @@ assert.match(swSource,/\.\/cloud-runtime\.js\?v=59/);
 assert.match(indexSource,/\.\/cloud-runtime\.js\?v=59/,'index and service worker must load the same cloud runtime');
 assert.match(swSource,/\.\/money-input\.js\?v=1/);
 assert.match(indexSource,/\.\/money-input\.js\?v=1/,'index and service worker must load the money formatter');
-assert.match(swSource,/\.\/invoice-cloud\.js\?v=88/);
-assert.match(indexSource,/\.\/invoice-cloud\.js\?v=88/,'index and service worker must load the same invoice code');
+assert.match(swSource,/\.\/invoice-cloud\.js\?v=89/);
+assert.match(indexSource,/\.\/invoice-cloud\.js\?v=89/,'index and service worker must load the same invoice code');
 assert.match(swSource,/\.\/payment-center\.js\?v=38/);
 assert.match(indexSource,/\.\/payment-center\.js\?v=38/,'index and service worker must load the same payment center');
 assert.match(swSource,/\.\/loans\.js\?v=14/);
@@ -85,7 +85,7 @@ assert.ok(
   patchedTwice.indexOf(deleteAsset[0])<patchedTwice.indexOf('./auth-guard.js?v=59')&&
   patchedTwice.indexOf('./auth-guard.js?v=59')<patchedTwice.indexOf('./money-input.js?v=1')&&
   patchedTwice.indexOf('./money-input.js?v=1')<patchedTwice.indexOf('./cloud-runtime.js?v=59')&&
-  patchedTwice.indexOf('./cloud-runtime.js?v=59')<patchedTwice.indexOf('./invoice-cloud.js?v=88'),
+  patchedTwice.indexOf('./cloud-runtime.js?v=59')<patchedTwice.indexOf('./invoice-cloud.js?v=89'),
   'legacy documents must receive the same safe store/auth/cloud script order'
 );
 assert.equal(patchedTwice.split('./profile-menu.js?v=12').length-1,1,'profile drawer must be injected exactly once');
