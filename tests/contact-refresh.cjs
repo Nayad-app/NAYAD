@@ -11,6 +11,26 @@ w.eval("page='companies'");w.render();assert(w.document.querySelector('#contactU
 w.__nayadApplyData({companies:[{id:1,name:'Өөр нэр',invoices:[]}],payments:[]});assert(w.document.querySelector('#contactUnifiedList'),'background refresh must not reopen old details');
 w.company(1);w.__nayadActiveStoreId='store-b';w.__nayadApplyData({companies:[{id:1,name:'Өөр дэлгүүр',invoices:[]}],payments:[]});assert(!w.document.querySelector('.contactDetails'),'store changes must not retain previous detail');
 w.__nayadActiveStoreId='store-a';w.company(1);w.__nayadApplyData({companies:[],payments:[]});assert(!w.document.querySelector('.contactDetails'),'removed contacts return to list');
+// A same-store refresh must leave a live search and the open filter usable.
+const input=w.document.querySelector('.contactSearch input');
+input.focus();
+input.value='Тур';
+w.filter(input.value);
+input.setSelectionRange(1,2);
+const records={companies:[{id:2,name:'Туршилт',debt:50,invoices:[]}],payments:[]};
+w.__nayadApplyData(records);
+assert.equal(w.document.activeElement,input);
+assert.deepEqual([input.selectionStart,input.selectionEnd],[1,2]);
+const matchingRow=w.document.querySelector('.contactListRow');
+const toggle=w.document.getElementById('contactFilterToggle');
+w.toggleContactFilterMenu();
+w.__nayadApplyData(records);
+assert.equal(w.document.querySelector('.contactListRow'),matchingRow);
+assert.equal(toggle.getAttribute('aria-expanded'),'true');
+w.setContactListSort('debt');
+assert.equal(toggle.getAttribute('aria-expanded'),'false');
+input.value='';
+w.filter(input.value);
 // Return navigation must preserve the actual source through background refreshes.
 w.eval("data.companies=[{id:1,name:'Туршилт',invoices:[],debt:0}];page='home';window.home=()=>'<div id=homeOrigin>Нүүр</div>';");
 w.render();w.document.getElementById('content').scrollTop=275;w.document.getElementById('app').scrollTop=90;

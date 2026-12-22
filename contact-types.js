@@ -392,7 +392,7 @@
   function contactListRow(contact){
     const c=contact||{},type=validType(c.contactType),debt=Math.max(Number(c.debt)||0,0);
     const call=`<button type="button" class="contactCallButton" aria-label="${esc(c.name)}-ийн залгах дугаар сонгох" onclick="event.stopPropagation();showContactPhones(${Number(c.id)})" onkeydown="event.stopPropagation()">${contactCallIcon}</button>`;
-    return `<div class="contactListRow ${c.status==='inactive'?'inactive':''}" role="button" tabindex="0" onclick="company(${c.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();company(${c.id})}"><div class="contactListMain" data-zero="${debt===0}">${avatar(c)}<div class="contactListIdentity"><b>${esc(c.name)}</b><span class="contactListDebt">${window.money(debt)}</span></div>${call}</div></div>`;
+    return `<div class="contactListRow ${c.status==='inactive'?'inactive':''}" data-contact-id="${esc(c.id)}" role="button" tabindex="0" onclick="company(${c.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();company(${c.id})}"><div class="contactListMain" data-zero="${debt===0}">${avatar(c)}<div class="contactListIdentity"><b>${esc(c.name)}</b><span class="contactListDebt">${window.money(debt)}</span></div>${call}</div></div>`;
   }
   const emptyList=message=>`<div class="contactListEmpty">${message}</div>`;
   const contactSortOptions=[['debt','Их өртэй'],['name-asc','А–Я ↓'],['name-desc','Я–А ↑']];
@@ -438,10 +438,13 @@
   }
   function closeContactFilterMenu(){const menu=document.getElementById('contactFilterMenu'),button=document.getElementById('contactFilterToggle');menu?.classList.add('hide');button?.setAttribute('aria-expanded','false');}
   function toggleContactFilterMenu(event){event?.stopPropagation?.();const menu=document.getElementById('contactFilterMenu'),button=document.getElementById('contactFilterToggle');if(!menu||!button)return;const opening=menu.classList.contains('hide');menu.classList.toggle('hide',!opening);button.setAttribute('aria-expanded',String(opening));}
+  function contactListMeta(){
+    const storeName=window.__nayadActiveStore?.name||'Сонгосон дэлгүүр',count=(data.companies||[]).length;
+    return `${storeName} · ${count} харилцагч`;
+  }
   function companies(){
     window.sync();
-    const storeName=window.__nayadActiveStore?.name||'Сонгосон дэлгүүр',count=(data.companies||[]).length;
-    return `<div class="contactListHead"><div class="contactListTitleBlock"><div class="name">Харилцагчид</div><span class="contactStoreMeta">${esc(storeName)} · ${count} харилцагч</span></div><button type="button" class="contactHeaderAddButton" onclick="addCompany()" aria-label="Харилцагч нэмэх" title="Харилцагч нэмэх">+</button></div><div class="contactSearchRow"><div class="contactSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg><input class="search" value="${esc(contactListQuery)}" placeholder="Нэр эсвэл утасны дугаараар хайх" oninput="filter(this.value)"></div>${contactFilterControls()}</div><div id="contactUnifiedList" class="contactList">${filteredContacts().map(contactListRow).join('')||emptyList('Харилцагч бүртгэгдээгүй байна.')}</div>`;
+    return `<div class="contactListHead"><div class="contactListTitleBlock"><div class="name">Харилцагчид</div><span class="contactStoreMeta">${esc(contactListMeta())}</span></div><button type="button" class="contactHeaderAddButton" onclick="addCompany()" aria-label="Харилцагч нэмэх" title="Харилцагч нэмэх">+</button></div><div class="contactSearchRow"><div class="contactSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg><input class="search" value="${esc(contactListQuery)}" placeholder="Нэр эсвэл утасны дугаараар хайх" oninput="filter(this.value)"></div>${contactFilterControls()}</div><div id="contactUnifiedList" data-scope="${esc(contactContext())}" class="contactList">${filteredContacts().map(contactListRow).join('')||emptyList('Харилцагч бүртгэгдээгүй байна.')}</div>`;
   }
   function filterContacts(query){
     contactListQuery=String(query||'');renderContactList();
@@ -471,6 +474,31 @@
   const contactContext=()=>String(window.__nayadUser?.id||'')+':'+String(window.__nayadActiveStoreId||'');
   window.__nayadRefreshContactView=function(){
     const content=document.getElementById('content'),details=content?.querySelector?.('.contactDetails');
+    const list=content?.querySelector?.('#contactUnifiedList');
+    if(page==='companies' && list && list.dataset.scope===contactContext()){
+      window.sync();
+      const meta=content.querySelector('.contactStoreMeta');
+      const summary=contactListMeta();
+      if(meta.textContent!==summary)meta.textContent=summary;
+      const matches=filteredContacts();
+      const next=document.createElement('template');
+      next.innerHTML=matches.map(contactListRow).join('')||emptyList(
+        contactListQuery||contactListType!=='all'?'Илэрц олдсонгүй.':'Харилцагч бүртгэгдээгүй байна.'
+      );
+      const existing=new Map(Array.from(list.children,row=>[row.dataset.contactId,row]));
+      let cursor=list.firstElementChild;
+      for(const nextRow of Array.from(next.content.children)){
+        const id=nextRow.dataset.contactId;
+        const oldRow=existing.get(id);
+        const row=oldRow?.isEqualNode(nextRow)?oldRow:nextRow;
+        if(row!==cursor)list.insertBefore(row,cursor);
+        if(oldRow && oldRow!==row)oldRow.remove();
+        existing.delete(id);
+        cursor=row.nextElementSibling;
+      }
+      for(const obsolete of existing.values())obsolete.remove();
+      return true;
+    }
     if(!details||!openContactContext||openContactContext.scope!==contactContext())return false;
     const contact=data.companies.find(c=>String(c.id)===String(openContactContext.id));
     if(!contact)return false;
