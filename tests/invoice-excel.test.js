@@ -22,15 +22,22 @@ test('store template round-trips its dropdown and imports invoices by contact',a
   fillTemplate(template,choices,choices[0]);
   const book=new Excel.Workbook();await book.xlsx.load(await template.xlsx.writeBuffer());
   const sheet=book.worksheets[0];
+  assert.deepEqual(sheet.getRow(1).values.slice(1),['Харилцагч','Падааны огноо','Төлөх огноо','Нийт дүн']);
   assert.equal(sheet.getCell('A2').value,'Алтаа талх');
   assert.deepEqual(sheet.getCell('A501').dataValidation.formulae,['StoreContacts']);
   assert.equal(book.getWorksheet('Харилцагчид').state,'hidden');
   for(const [i,name] of ['Алтаа талх','Хараа торт','Алтаа талх'].entries()){
-    sheet.getRow(i+2).values=[name,'2026.12.20','2026.12.31',i<2?'01':'02', [95000,63000,40000][i],''];
+    sheet.getRow(i+2).values=[name,'2026.12.20','2026.12.31',[95000,63000,40000][i]];
   }
   const rows=readRows(book,[],choices);
   assert.deepEqual(rows.map(r=>r.choice),[choices[0],choices[1],choices[0]]);
   assert.equal(rows.reduce((sum,r)=>sum+r.amount,0),198000);
+  assert.ok(rows.every(r=>r.no==='' && r.note===''));
+  // Older store templates can still supply both optional values.
+  sheet.getCell('E1').value='Падааны дугаар';sheet.getCell('F1').value='Тэмдэглэл';
+  sheet.getCell('E2').value='0001';sheet.getCell('F2').value='Жишээ';
+  const [old]=readRows(book,[],choices);
+  assert.equal(old.no,'0001');assert.equal(old.note,'Жишээ');
   assert.throws(()=>readRows(book,[],choices.slice(1)),/3-р мөр|2-р мөр/);
   sheet.getCell('A4').value='Танихгүй';
   assert.throws(()=>readRows(book,[],choices),/4-р мөр: Харилцагч/);

@@ -3,7 +3,8 @@ async function workbook(){
   return new ExcelJS.Workbook();
 }
 
-const headers=['Падааны огноо','Төлөх огноо','Падааны дугаар','Нийт дүн','Тэмдэглэл'];
+const requiredHeaders=['Падааны огноо','Төлөх огноо','Нийт дүн'];
+const optionalHeaders=['Падааны дугаар','Тэмдэглэл'];
 const limit=500;
 const numberFormat=new Intl.NumberFormat('mn-MN',{maximumFractionDigits:2});
 
@@ -40,9 +41,8 @@ function contactOptions(choices){
 export function fillTemplate(book,choices,initial){
   if(!choices.length)throw Error('Эхлээд харилцагч бүртгэнэ үү.');
   const sheet=book.addWorksheet('Падаан'),list=book.addWorksheet('Харилцагчид');
-  sheet.addRow(['Харилцагч',...headers]).font={bold:true};
-  sheet.columns.forEach((col,i)=>{col.width=i===0||i===5?38:20;});
-  sheet.getColumn(4).numFmt='@';
+  sheet.addRow(['Харилцагч',...requiredHeaders]).font={bold:true};
+  sheet.columns.forEach((col,i)=>{col.width=i===0?38:20;});
   const options=contactOptions(choices);
   list.addRow(['Харилцагч','ID',choices[0].target.storeId]);
   for(const {choice,label} of options)list.addRow([label,key(choice)]);
@@ -58,10 +58,12 @@ export function fillTemplate(book,choices,initial){
 export function readRows(book,existing=[],choices=[],fallback=null){
   const sheet=book.worksheets[0];
   if(!sheet)throw Error('Excel файл хоосон байна.');
-  const columns=headers.map(h=>sheet.getRow(1).values.findIndex(v=>String(v??'').trim()===h));
+  const findColumn=h=>sheet.getRow(1).values.findIndex(v=>String(v??'').trim()===h);
+  const columns=requiredHeaders.map(findColumn);
   if(columns.some(n=>n<1))throw Error('Баганын нэр зөрсөн байна. Excel загвар татаж ашиглана уу.');
+  columns.push(...optionalHeaders.map(findColumn));
   const numbers=new Set(existing.map(inv=>String(inv.no||'').trim().toLowerCase()).filter(Boolean));
-  const contactColumn=sheet.getRow(1).values.findIndex(v=>String(v??'').trim()==='Харилцагч');
+  const contactColumn=findColumn('Харилцагч');
   const directory=book.getWorksheet('Харилцагчид');
   if(directory && contactColumn<1)throw Error('Харилцагч багана дутуу байна.');
   if(directory && directory.getCell('C1').value!==choices[0]?.target.storeId)throw Error('Энэ загвар өөр дэлгүүрийнх байна.');
@@ -77,14 +79,14 @@ export function readRows(book,existing=[],choices=[],fallback=null){
   const rows=[],errors=[];
   sheet.eachRow((row,line)=>{
     if(line===1)return;
-    const values=columns.map(col=>row.getCell(col).value);
+    const values=columns.map(col=>col>0?row.getCell(col).value:null);
     const label=contactColumn>0 ? row.getCell(contactColumn).value : null;
     if(values.every(v=>v==null||v==='') && !label)return;
     const choice=contactColumn>0 ? byLabel.get(normalize(label)) : fallback;
     if(choice && !seen.has(choice))seen.set(choice,new Set(choice.invoices.map(inv=>normalize(inv.no)).filter(Boolean)));
     const used=choice?seen.get(choice):numbers;
     if(rows.length+errors.length>=limit)throw Error('Нэг удаад 500 хүртэл падаан оруулна уу.');
-    const [rawDate,rawDue,rawNo,rawAmount,rawNote]=values;
+    const [rawDate,rawDue,rawAmount,rawNo,rawNote]=values;
     const date=dateText(rawDate,book.properties.date1904),due=dateText(rawDue,book.properties.date1904);
     const no=String(rawNo??'').trim(),note=String(rawNote??'').trim();
     const amountText=String(rawAmount??'').trim();
