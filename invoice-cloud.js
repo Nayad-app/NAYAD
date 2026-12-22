@@ -657,9 +657,9 @@
         : String(target.localId)===String(cloudCompanyTarget.localId));
       excel.disabled=true;
       try{
-        const importer=await import('./invoice-import.mjs?v=2');
+        const importer=await import('./invoice-import.mjs?v=3');
         if(!excel.isConnected)return;
-        importer.openImport(choices,initial,async (rows,target)=>{
+        importer.openImport(choices,initial,async rows=>{
           if(window.__nayadCriticalOperation)throw new Error('Өмнөх хадгалалт дууссаны дараа оролдоно уу.');
           const token='excel:'+crypto.randomUUID();
           window.__nayadCriticalOperation=token;
@@ -668,12 +668,20 @@
               const sb=client();
               const session=(await sb?.auth.getSession())?.data?.session;
               const active=await store();
-              if(!session||target.userId!==session.user.id||active.id!==target.storeId)throw new Error('Дэлгүүр эсвэл хэрэглэгч солигдсон байна. Цонхыг дахин нээнэ үү.');
-              const company=currentCompany(target);
-              if(!company)throw new Error('Харилцагч олдсонгүй.');
-              const writer=operationClient(session,sb);
-              const supplier=await ensureSupplier(active,company,{requireExistingId:!!target.supplierId,client:writer});
-              const result=await writer.rpc('import_supplier_invoices',{p_supplier_id:supplier.id,p_rows:rows});
+              const writer=session && operationClient(session,sb);
+              const suppliers=new Map(),payload=[];
+              for(const {choice,...row} of rows){
+                const target=choice.target;
+                if(!writer||session.user.id!==target.userId||active?.id!==target.storeId)throw Error('Дэлгүүр эсвэл хэрэглэгч солигдсон байна.');
+                if(!suppliers.has(choice)){
+                  const company=currentCompany(target);
+                  if(!company || company.status==='inactive' || (target.supplierId && company.supabase_supplier_id!==target.supplierId))throw Error(row.line+'-р мөр: харилцагч олдсонгүй.');
+                  const supplier=await ensureSupplier(active,company,{requireExistingId:!!target.supplierId,client:writer});
+                  suppliers.set(choice,supplier.id);
+                }
+                payload.push({...row,supplier_id:suppliers.get(choice)});
+              }
+              const result=await writer.rpc('import_store_invoices',{p_store_id:active.id,p_rows:payload});
               if(result.error)throw new Error(result.error.message);
             });
           }finally{if(window.__nayadCriticalOperation===token)window.__nayadCriticalOperation=null;}

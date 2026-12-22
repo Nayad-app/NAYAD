@@ -15,3 +15,25 @@ test('reads an xlsx workbook, preserving dates, amount, and numbered validation 
   sheet.addRow(['2026.02.31','2026.02.28','0001',0,'']);
   assert.throws(()=>readRows(book),/4-р мөр.*Падааны огноо.*Нийт дүн.*давхардсан/);
 });
+test('store template round-trips its dropdown and imports invoices by contact',async()=>{
+  const {fillTemplate,readRows}=await import('../invoice-import.mjs');
+  const choices=['Алтаа талх','Хараа торт'].map((name,localId)=>({target:{storeId:'store1',localId,name},invoices:[]}));
+  const template=new Excel.Workbook();
+  fillTemplate(template,choices,choices[0]);
+  const book=new Excel.Workbook();await book.xlsx.load(await template.xlsx.writeBuffer());
+  const sheet=book.worksheets[0];
+  assert.equal(sheet.getCell('A2').value,'Алтаа талх');
+  assert.deepEqual(sheet.getCell('A501').dataValidation.formulae,['StoreContacts']);
+  assert.equal(book.getWorksheet('Харилцагчид').state,'hidden');
+  for(const [i,name] of ['Алтаа талх','Хараа торт','Алтаа талх'].entries()){
+    sheet.getRow(i+2).values=[name,'2026.12.20','2026.12.31',i<2?'01':'02', [95000,63000,40000][i],''];
+  }
+  const rows=readRows(book,[],choices);
+  assert.deepEqual(rows.map(r=>r.choice),[choices[0],choices[1],choices[0]]);
+  assert.equal(rows.reduce((sum,r)=>sum+r.amount,0),198000);
+  assert.throws(()=>readRows(book,[],choices.slice(1)),/3-р мөр|2-р мөр/);
+  sheet.getCell('A4').value='Танихгүй';
+  assert.throws(()=>readRows(book,[],choices),/4-р мөр: Харилцагч/);
+  book.getWorksheet('Харилцагчид').getCell('C1').value='other';
+  assert.throws(()=>readRows(book,[],choices),/өөр дэлгүүр/);
+});
