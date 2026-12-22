@@ -8,6 +8,16 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  const d=setup('https://nayad.store/?__nayad_route=/zeel&keep=1#anchor'),w=d.window;
  assert.equal(w.location.pathname,'/zeel');assert.equal(w.location.search,'?keep=1');assert.equal(w.location.hash,'#anchor');assert.equal(w.eval('page'),'loans');
  assert.equal(w.__nayadHasOpenDialog(),false,'hidden ancestor is not an open dialog');
+ const drawer=w.document.createElement('div');
+ drawer.innerHTML='<aside role="dialog"></aside>';
+ drawer.setAttribute('aria-hidden','true');
+ w.document.body.appendChild(drawer);
+ const tab=w.document.querySelector('.nav');
+ let switches=0;tab.onclick=()=>switches++;
+ tab.click();assert.equal(switches,1,'closed profile drawer must allow tab changes');
+ drawer.setAttribute('aria-hidden','false');
+ tab.click();assert.equal(switches,1,'open drawer still blocks tab changes');
+ drawer.remove();
  w.eval('page="companies"');w.render();assert.equal(w.location.pathname,'/hariltsagch');
  const length=w.history.length;w.render();assert.equal(w.history.length,length,'background render adds no history');
  const tick=()=>new Promise(r=>setTimeout(r,40));w.history.back();await tick();assert.equal(w.eval('page'),'loans');w.history.forward();await tick();assert.equal(w.eval('page'),'companies');

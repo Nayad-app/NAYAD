@@ -16,10 +16,16 @@
   let current=pageAt(location.pathname)||(contactAt()?'companies':'home');
   let index=Number(history.state?.nayadIndex)||0;
   let reverting=false,restoringHistory=false;
+  function hasHiddenParent(el){
+    for(let parent=el.parentElement;parent;parent=parent.parentElement){
+      if(getComputedStyle(parent).display==='none')return true;
+    }
+    return false;
+  }
   function busy(){
     if(window.__nayadCriticalOperation)return true;
     return [...document.querySelectorAll('#modal,[role="dialog"],#loanFormOverlay,.loanContractOverlay,.profileMenuDrawer.open,.nayadSubscriptionRoot.open')]
-      .some(el=>!el.closest('.hide,[hidden]')&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden');
+      .some(el=>!el.closest('.hide,[hidden],[inert],[aria-hidden="true"],dialog:not([open])')&&!hasHiddenParent(el)&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden');
   }
   function url(key){return paths[key]+location.search+location.hash;}
   function record(key,replace){

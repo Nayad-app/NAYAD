@@ -1,11 +1,11 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v276";
+const CACHE = "nayad-v277";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
   "./night-mode.css?v=2",
   "./",
-  "./section-router.js?v=5",
+  "./section-router.js?v=6",
   "./manifest.webmanifest",
   "./responsive-layout.css?v=14",
   "./icon-180.png",
@@ -101,7 +101,7 @@ function patchDocument(html){
   html=html.replace(/\.\/staff-salary\.js\?v=\d+/g,"./staff-salary.js?v=2");
   html=html.replace(/\.\/staff-self-service\.js\?v=\d+/g,"./staff-self-service.js?v=5");
   html=html.includes('<base href="/">')?html:html.replace('<head>','<head><base href="/">');
-  html=html.includes("/section-router.js")?html:html.replace('<head>','<head><script src="/section-router.js?v=5"></script>');
+  html=html.includes("/section-router.js")?html:html.replace('<head>','<head><script src="/section-router.js?v=6"></script>');
   html=html.replace(/\.\/staff-hub\.js\?v=\d+/g,"./staff-hub.js?v=5");
   html=html.replace(/\.\/staff-time\.js\?v=\d+/g,"./staff-time.js?v=2");
   html=html.replace(/\.\/staff-payroll\.js\?v=\d+/g,"./staff-payroll.js?v=16");
