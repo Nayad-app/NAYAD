@@ -629,13 +629,15 @@
     const today=new Date().toISOString().slice(0,10);
     if(direct)ensureDirectInvoiceCompanyStyles();
     const companyField=direct?directInvoiceCompanyField(companies):`<div class="field"><label>Харилцагч</label><div class="card"><b>${esc(company.name)}</b></div></div>`;
-    openSheet(`<div class="row"><h2 style="margin:0">${draft?'Падаан засах':'Падаан нэмэх'}</h2><button type="button" class="secondary" aria-label="Хаах" onclick="window.__cancelCloudInvoice()">✕</button></div>${companyField}
+    const excelButton='<button id="invoiceExcel" type="button" class="secondary" style="width:46px;height:44px;padding:8px;margin-bottom:2px" title="Excel-ээр орлогодох" aria-label="Excel-ээр орлогодох"><svg viewBox="0 0 32 30" width="28" height="26" aria-hidden="true"><rect x="10" y="3" width="20" height="24" rx="2" fill="#168251"/><path d="M19 9h8m-8 5h8m-8 5h8m-4-13v17" stroke="#fff"/><rect x="1" y="6" width="18" height="19" rx="2" fill="#107345"/><path d="m6 10 8 11m0-11L6 21" stroke="#fff" stroke-width="2.5"/></svg></button>';
+    const picker=draft?companyField:`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">${companyField}${excelButton}</div>`;
+    openSheet(`<div class="row"><h2 style="margin:0">${draft?'Падаан засах':'Падаан нэмэх'}</h2><button type="button" class="secondary" aria-label="Хаах" onclick="window.__cancelCloudInvoice()">✕</button></div>${picker}
       <div class="invoiceDatePair">
       <div class="field"><label>Падааны огноо</label><input id="cloudIDate" type="date" value="${esc(draft?.date||today)}"></div>
       <div class="field"><label>Төлөх огноо</label><input id="cloudIDueDate" type="date" value="${esc(draft?.due_date||'')}"></div>
       </div>
       <div class="field"><label>Нийт дүн</label><input id="cloudIAmount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(Number(draft?.amount)||'')}" placeholder="0"></div>
-      <div class="field"><label>Нэмэлт мэдээлэл</label><textarea id="cloudINote" maxlength="${edit?1000:500}" placeholder="Шаардлагатай зүйлээ тэмдэглэнэ үү">${esc(draft?.note||'')}</textarea></div>
+      <div class="field"><label>Тэмдэглэл</label><textarea id="cloudINote" maxlength="${edit?1000:500}" placeholder="Шаардлагатай зүйлээ тэмдэглэнэ үү">${esc(draft?.note||'')}</textarea></div>
       <div class="field"><label>Падааны зураг</label>
         <div class="imageTools"><button type="button" class="secondary" onclick="document.getElementById('cloudGalleryInput').click()">🖼️ Зураг сонгох</button><button type="button" class="secondary" onclick="document.getElementById('cloudCameraInput').click()">📷 Камераар авах</button></div>
         <input id="cloudGalleryInput" type="file" accept="image/*" multiple class="hide"><input id="cloudCameraInput" type="file" accept="image/*" capture="environment" class="hide">
@@ -647,6 +649,39 @@
       <div class="field"><label>Падааны дугаар</label><input id="cloudINo" value="${esc(draft?.no||'')}" placeholder="INV-0001"></div>
       </details>
       <div class="actions"><button class="secondary" onclick="window.__cancelCloudInvoice()">Болих</button><button id="cloudConfirmInvoiceBtn" class="primary" onclick="window.__saveCloudInvoice()">${edit?'ХАДГАЛАХ':'ПАДААН БҮРТГЭХ'}</button></div>`);
+    const excel=document.getElementById('invoiceExcel');
+    if(excel)excel.onclick=async()=>{
+      const target=cloudCompanyTarget&&{...cloudCompanyTarget};
+      if(!target){notify('Харилцагч сонгоно уу.');document.getElementById('cloudICompanySearch')?.focus();return;}
+      excel.disabled=true;
+      try{
+        const importer=await import('./invoice-import.mjs');
+        if(!excel.isConnected)return;
+        importer.openImport(target.name,currentCompany(target)?.invoices||[],async rows=>{
+          if(window.__nayadCriticalOperation)throw new Error('Өмнөх хадгалалт дууссаны дараа оролдоно уу.');
+          const token='excel:'+crypto.randomUUID();
+          window.__nayadCriticalOperation=token;
+          try{
+            await queueCloudSync(async()=>{
+              const sb=client();
+              const session=(await sb?.auth.getSession())?.data?.session;
+              const active=await store();
+              if(!session||target.userId!==session.user.id||active.id!==target.storeId)throw new Error('Дэлгүүр эсвэл хэрэглэгч солигдсон байна. Цонхыг дахин нээнэ үү.');
+              const company=currentCompany(target);
+              if(!company)throw new Error('Харилцагч олдсонгүй.');
+              const writer=operationClient(session,sb);
+              const supplier=await ensureSupplier(active,company,{requireExistingId:!!target.supplierId,client:writer});
+              const result=await writer.rpc('import_supplier_invoices',{p_supplier_id:supplier.id,p_rows:rows});
+              if(result.error)throw new Error(result.error.message);
+            });
+          }finally{if(window.__nayadCriticalOperation===token)window.__nayadCriticalOperation=null;}
+          window.__cancelCloudInvoice();
+          notify(rows.length+' падаан бүртгэгдлээ.');
+          window.__nayadStartCloudSync?.({reason:'invoice-saved',force:true})?.catch(()=>{});
+        });
+      }catch(e){notify(e.message||'Excel цонх нээж чадсангүй.');}
+      finally{excel.disabled=false;}
+    };
     const month=document.getElementById('cloudIDiscountMonth');
     const deadline=document.getElementById('cloudIDiscountDeadline');
     const syncDeadline=()=>{
