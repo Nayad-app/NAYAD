@@ -276,13 +276,15 @@
   #app > .bottom {
     top: 74px;
     width: 174px;
-    padding: 17px 12px;
-    gap: 6px;
+    padding: 8px 12px;
+    gap: 4px;
+    justify-content: flex-start;
+    overflow-y: auto;
   }
 
   #app > .bottom .nav {
-    min-height: 52px;
-    flex-basis: 52px;
+    min-height: 40px;
+    flex: 0 0 40px;
     padding: 8px 12px;
     flex-direction: row;
     justify-content: flex-start;
