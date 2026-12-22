@@ -35,3 +35,17 @@ test('extension preserves paid and custom rows, adds monthly amounts only once',
     ['2027-02-28',2927500,'pending',0],['2027-03-31',2927500,'pending',0]]);
   assert.deepEqual(S.extendMonthly(extended,'2027-03-31',draft.regular,31),extended);
 });
+
+test('correct an extended end date without rebuilding earlier installments',()=>{
+  const {rows}=S.simple('2026-09-15','2027-12-15',2927500);
+  Object.assign(rows[0],{status:'paid',paid_amount:2927500,paid_at:'2026-09-15'});
+  const extra=S.extendMonthly(rows,'2028-02-15',2927500,15);
+  assert.deepEqual(S.shortenMonthly(extra,'2027-12-15'),rows);
+  const moved=S.shortenMonthly(extra,'2027-12-12');
+  assert.deepEqual(moved.slice(0,-1),rows.slice(0,-1));
+  assert.deepEqual(moved.at(-1),{...rows.at(-1),due_date:'2027-12-12'});
+  extra.at(-1).paid_amount=1;
+  assert.throws(()=>S.shortenMonthly(extra,'2027-12-15'),/Төлөлт/);
+  extra.at(-1).status='paid';
+  assert.throws(()=>S.shortenMonthly(extra,'2028-02-14'),/Төлөлт/);
+});

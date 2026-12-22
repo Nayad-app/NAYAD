@@ -61,6 +61,18 @@
     }
     return extended;
   }
-  const api={extendMonthly,generate,validate,simple,money,validDate,monthDate};root.NayadLoanSchedule=api;
+  function shortenMonthly(rows,endDate){
+    if(!validDate(endDate)||!rows.length||endDate<rows[0].due_date||endDate>rows.at(-1).due_date)
+      throw Error('Дуусах өдөр хуваарийн огноонд багтах ёстой.');
+    const firstLater=rows.findIndex(row=>row.due_date>endDate);
+    if(firstLater<0)return rows.slice();
+    const tail=rows.slice(firstLater);
+    if(tail.some(row=>row.status!=='pending'||Number(row.paid_amount)>0||row.paid_at))
+      throw Error('Төлөлт бүртгэсэн мөрийг хасах эсвэл огноог нь өөрчлөх боломжгүй. Дуусах өдрөө шалгана уу.');
+    const kept=rows.slice(0,firstLater);
+    if(kept.at(-1).due_date!==endDate)kept.push({...tail[0],due_date:endDate});
+    return kept;
+  }
+  const api={shortenMonthly,extendMonthly,generate,validate,simple,money,validDate,monthDate};root.NayadLoanSchedule=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
