@@ -1,4 +1,7 @@
-import './vendor/exceljs.min.js';
+async function workbook(){
+  await import('./vendor/exceljs.min.js');
+  return new ExcelJS.Workbook();
+}
 
 const headers=['Падааны огноо','Төлөх огноо','Падааны дугаар','Нийт дүн','Тэмдэглэл'];
 const limit=500;
@@ -51,21 +54,40 @@ export function readRows(book,existing=[]){
   return rows;
 }
 
-export function openImport(name,existing,save){
+export function openImport(choices,initial,save){
   const dialog=document.createElement('dialog');
   dialog.setAttribute('aria-labelledby','excelTitle');
   dialog.style.cssText='width:min(92vw,490px);max-height:85dvh;box-sizing:border-box;border:1px solid var(--line,#ddd);border-radius:20px;padding:20px;background:var(--card,#fff);color:var(--text,#181818)';
   dialog.className='invoiceExcelDialog';
-  dialog.innerHTML='<style>.invoiceExcelDialog [hidden]{display:none!important}.invoiceExcelDialog::backdrop{background:#0006}</style><div class="row"><h2 id="excelTitle">Excel-ээр орлогодох</h2><button class="secondary" data-close aria-label="Хаах">×</button></div><small>Харилцагч</small><h3></h3><div data-select><button class="secondary" data-template>Excel загвар татах</button> <button class="primary" data-pick>Excel файл сонгох</button><p class="sub">Нэг мөр = нэг падаан</p></div><input type="file" accept=".xlsx" hidden><div data-preview hidden><small data-name></small><h3 data-total></h3><div data-list style="max-height:38dvh;overflow:auto"></div></div><p role="alert" style="white-space:pre-line;color:var(--danger,#bd3636)"></p><div class="actions" data-actions hidden><button class="secondary" data-back>Болих</button><button class="primary" data-save></button></div>';
-  const el=s=>dialog.querySelector(s),picker=el('input'),error=el('[role=alert]');
-  el('h3').textContent=name;
+  dialog.innerHTML='<style>.invoiceExcelDialog [hidden]{display:none!important}.invoiceExcelDialog::backdrop{background:#0006}.invoiceExcelDialog summary,.invoiceExcelDialog [data-options] button{padding:10px;cursor:pointer}.invoiceExcelDialog summary{list-style:none;border:1px solid var(--line,#ddd);border-radius:10px}.invoiceExcelDialog [data-options]{max-height:25dvh;overflow:auto}.invoiceExcelDialog [data-options] button{display:block;width:100%;text-align:left;background:transparent;color:inherit;border:0;font:inherit}</style><div class="row"><h2 id="excelTitle">Excel-ээр орлогодох</h2><button class="secondary" data-close aria-label="Хаах">×</button></div><div class="field"><label>Харилцагч *</label><details data-company><summary aria-label="Харилцагч сонгох"><span data-label></span> ⌄</summary><input data-search type="search" placeholder="Нэрээр хайх" aria-label="Харилцагч хайх"><div data-options></div></details></div><div data-select><button class="secondary" data-template>Excel загвар татах</button> <button class="primary" data-pick>Excel файл сонгох</button><p class="sub">Нэг мөр = нэг падаан</p></div><input type="file" accept=".xlsx" hidden><div data-preview hidden><small data-name></small><h3 data-total></h3><div data-list style="max-height:38dvh;overflow:auto"></div></div><p role="alert" style="white-space:pre-line;color:var(--danger,#bd3636)"></p><div class="actions" data-actions hidden><button class="secondary" data-back>Болих</button><button class="primary" data-save></button></div>';
+  const el=s=>dialog.querySelector(s),picker=el('input[type=file]'),error=el('[role=alert]');
+  let selected=initial;
+  const menu=el('[data-company]'),search=el('[data-search]'),options=el('[data-options]');
+  function renderOptions(){
+    options.replaceChildren();
+    const query=search.value.trim().toLocaleLowerCase();
+    for(const choice of choices){
+      if(!choice.target.name.toLocaleLowerCase().includes(query))continue;
+      const button=document.createElement('button');
+      button.type='button';button.textContent=choice.target.name;
+      button.onclick=()=>{
+        selected=choice;el('[data-label]').textContent=choice.target.name;
+        menu.open=false;error.textContent='';el('summary').focus();
+      };
+      options.append(button);
+    }
+    if(!options.children.length)options.textContent='Харилцагч олдсонгүй.';
+  }
+  el('[data-label]').textContent=selected?.target.name||'Харилцагч сонгох эсвэл хайх';
+  menu.ontoggle=()=>{if(menu.open){search.value='';renderOptions();search.focus();}};
+  search.oninput=renderOptions;
   let rows=[],busy=false;
   el('[data-close]').onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(busy)e.preventDefault();};
   dialog.onclose=()=>dialog.remove();
   el('[data-template]').onclick=async()=>{
     try{
-      const book=new ExcelJS.Workbook(),sheet=book.addWorksheet('Падаан');
+      const book=await workbook(),sheet=book.addWorksheet('Падаан');
       sheet.addRow(headers).font={bold:true};
       sheet.columns.forEach((col,i)=>{col.width=i===4?38:20;});
       sheet.getColumn(3).numFmt='@';
@@ -73,15 +95,20 @@ export function openImport(name,existing,save){
       const a=document.createElement('a');a.href=url;a.download='NAYAD-padaan.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch{error.textContent='Загвар татаж чадсангүй.';}
   };
-  el('[data-pick]').onclick=()=>picker.click();
+  el('[data-pick]').onclick=()=>{
+    if(!selected){error.textContent='Харилцагч сонгоно уу.';menu.open=true;return;}
+    picker.click();
+  };
   picker.onchange=async()=>{
     const file=picker.files[0];if(!file)return;
+    const recipient=selected;if(!recipient)return;
+    menu.open=false;menu.inert=true;
     error.textContent='';picker.value='';el('[data-pick]').disabled=true;
     try{
       if(!/\.xlsx$/i.test(file.name)||file.size>5*1024*1024)throw Error('5 МБ хүртэлх .xlsx файл сонгоно уу.');
-      const book=new ExcelJS.Workbook();
+      const book=await workbook();
       try{await book.xlsx.load(await file.arrayBuffer());}catch{throw Error('Excel файлыг уншиж чадсангүй. .xlsx загвар ашиглана уу.');}
-      rows=readRows(book,existing);
+      rows=readRows(book,recipient.invoices);
       el('[data-name]').textContent=file.name;
       el('[data-total]').textContent=rows.length+' падаан · Нийт '+numberFormat.format(rows.reduce((s,r)=>s+Math.round(r.amount*100),0)/100)+' ₮';
       const list=el('[data-list]');list.replaceChildren();
@@ -93,14 +120,14 @@ export function openImport(name,existing,save){
       }
       el('[data-select]').hidden=true;el('[data-preview]').hidden=false;el('[data-actions]').hidden=false;
       el('[data-save]').textContent=rows.length+' падаан бүртгэх';
-    }catch(e){error.textContent=e.message;}finally{el('[data-pick]').disabled=false;}
+    }catch(e){menu.inert=false;error.textContent=e.message;}finally{el('[data-pick]').disabled=false;}
   };
-  el('[data-back]').onclick=()=>{rows=[];error.textContent='';el('[data-select]').hidden=false;el('[data-preview]').hidden=true;el('[data-actions]').hidden=true;};
+  el('[data-back]').onclick=()=>{menu.inert=false;rows=[];error.textContent='';el('[data-select]').hidden=false;el('[data-preview]').hidden=true;el('[data-actions]').hidden=true;};
   el('[data-save]').onclick=async()=>{
     if(busy)return;
     busy=true;error.textContent='';
     dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
-    try{await save(rows);dialog.close();}
+    try{await save(rows,selected.target);dialog.close();}
     catch(e){error.textContent=e.message||'Бүртгэж чадсангүй.';}
     finally{busy=false;dialog.querySelectorAll('button').forEach(b=>b.disabled=false);}
   };

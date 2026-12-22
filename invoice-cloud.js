@@ -651,13 +651,15 @@
       <div class="actions"><button class="secondary" onclick="window.__cancelCloudInvoice()">Болих</button><button id="cloudConfirmInvoiceBtn" class="primary" onclick="window.__saveCloudInvoice()">${edit?'ХАДГАЛАХ':'ПАДААН БҮРТГЭХ'}</button></div>`);
     const excel=document.getElementById('invoiceExcel');
     if(excel)excel.onclick=async()=>{
-      const target=cloudCompanyTarget&&{...cloudCompanyTarget};
-      if(!target){notify('Харилцагч сонгоно уу.');document.getElementById('cloudICompanySearch')?.focus();return;}
+      const choices=companies.map(item=>({target:invoiceTarget(item),invoices:item.invoices||[]}));
+      const initial=cloudCompanyTarget&&choices.find(({target})=>cloudCompanyTarget.supplierId
+        ? target.supplierId===cloudCompanyTarget.supplierId
+        : String(target.localId)===String(cloudCompanyTarget.localId));
       excel.disabled=true;
       try{
-        const importer=await import('./invoice-import.mjs');
+        const importer=await import('./invoice-import.mjs?v=2');
         if(!excel.isConnected)return;
-        importer.openImport(target.name,currentCompany(target)?.invoices||[],async rows=>{
+        importer.openImport(choices,initial,async (rows,target)=>{
           if(window.__nayadCriticalOperation)throw new Error('Өмнөх хадгалалт дууссаны дараа оролдоно уу.');
           const token='excel:'+crypto.randomUUID();
           window.__nayadCriticalOperation=token;
