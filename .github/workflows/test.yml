@@ -64,8 +64,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install --prefix /tmp/night-browser --no-save playwright@1.62.1
-      - run: /tmp/night-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: /tmp/night-browser/node_modules/.bin/playwright install --with-deps chromium webkit
       - run: NODE_PATH=/tmp/night-browser/node_modules node tests/night-mode.browser.cjs
+      - run: NODE_PATH=/tmp/night-browser/node_modules node tests/invoice-date-width.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

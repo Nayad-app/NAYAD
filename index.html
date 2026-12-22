@@ -37,7 +37,10 @@
 .modal.invoiceFormModal{align-items:flex-start;padding-top:max(16px,6svh,env(safe-area-inset-top))}
 .sheet.invoiceFormSheet{height:auto;min-height:0;max-height:calc(100svh - max(16px,6svh,env(safe-area-inset-top)) - 18px - env(safe-area-inset-bottom))}
 .invoiceDatePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.invoiceDatePair input{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+.invoiceDatePair>.field{min-width:0;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.invoiceFormSheet .invoiceDatePair input[type="date"]{display:block;appearance:none;-webkit-appearance:none;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0;padding-inline:6px;height:40px;min-height:40px;font:inherit;font-size:14px;text-align:center}
+.invoiceFormSheet .invoiceDatePair input::-webkit-date-and-time-value{min-width:0;margin:0;text-align:center}
+.invoiceDatePair>.field:focus-within input{border-color:var(--accent,#bd8b00)}
 .invoiceExtras>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--border,#ddd);border-radius:11px;font-size:13px;font-weight:650}
 .invoiceExtras>summary::-webkit-details-marker{display:none}
 .invoiceExtras>summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}
