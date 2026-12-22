@@ -45,19 +45,18 @@
       </details>`;
   }
   function paymentDetails(){return Object.fromEntries([['bank','cBank'],['holder','cHolder'],['iban','cIban'],['account','cAccount'],['reference','cReference']].map(([k,id])=>[k,value(id).trim()]));}
+  function hasPaymentHistory(){return Boolean(loan&&savedRows.some(row=>row.status==='paid'||Number(row.paid_amount)>0||row.paid_at));}
   function readSimple(){
     const name=value('cName').trim();if(!name)throw Error('Зээлийн нэрийг оруулна уу.');
-    const result=S.simple(value('cFirst'),value('cEnd'),value('cRegular'));
-    const changed=rows.length&&['firstDate','endDate','regular'].some(k=>String(result.draft[k])!==String(draft[k]));
-    const endDateEdit=loan&&rows.length&&result.draft.endDate!==draft.endDate
-      &&result.draft.firstDate===draft.firstDate&&result.draft.regular===Number(draft.regular);
-    if(endDateEdit){
-      const end=result.draft.endDate;
-      rows=end<rows.at(-1).due_date
-        ?S.shortenMonthly(rows,end)
-        :S.extendMonthly(rows,end,result.draft.regular,result.draft.paymentDay);
-    }else if(!rows.length||changed){
-      if(loan&&savedRows.some(r=>r.status==='paid'))throw Error('Төлсөн түүхтэй байна. Хуваарь харах хэсгээс төлөөгүй мөрөө засна уу.');
+    const history=hasPaymentHistory();
+    const result=S.simple(history?draft.firstDate:value('cFirst'),value('cEnd'),history?draft.regular:value('cRegular'));
+    const end=result.draft.endDate;
+    const sameTerms=result.draft.firstDate===draft.firstDate&&result.draft.regular===S.money(draft.regular||result.draft.regular);
+    if(loan&&rows.length&&(history||sameTerms)){
+      const last=rows.at(-1).due_date;
+      if(end<last)rows=S.shortenMonthly(rows,end);
+      if(end>last)rows=S.extendMonthly(rows,end,result.draft.regular,result.draft.paymentDay);
+    }else if(!rows.length||!sameTerms||end!==draft.endDate){
       rows=result.rows;
     }
     result.draft.term=rows.length;
@@ -71,6 +70,10 @@
       ${field(loan?'Хуваарийн эхний төлөх өдөр':'Дараагийн төлөх өдөр','cFirst',draft.firstDate,'date')}${field('Зээл дуусах өдөр','cEnd',draft.endDate,'date')}
       ${bankFields()}<button type="button" class="contractDisclosure" data-action="advanced">Дэлгэрэнгүй бүртгэх <span>›</span></button>
       ${loan?'<button type="button" class="contractDisclosure" data-action="simplePreview">Хуваарь харах / засах <span>›</span></button>':''}`,loan?'ӨӨРЧЛӨЛТ ХАДГАЛАХ':'Зээл бүртгэх','simpleSave');
+    if(hasPaymentHistory()){
+      $('cFirst').readOnly=true;
+      $('cRegular').readOnly=true;
+    }
     const footer=$('contractPrimary').parentElement;footer.classList.add('contractSimpleFooter');footer.insertAdjacentHTML('afterbegin','<button type="button" class="secondary" data-action="close">Болих</button>');
   }
   function drawForm(){
@@ -131,7 +134,7 @@
   function onChange(e){
     try{
       if(e.target.name==='loanIcon'&&window.NayadLoanIcons?.options[e.target.value]){draft.icon=e.target.value;$('loanIconCurrent').innerHTML=window.NayadLoanIcons.svg(draft.icon);e.target.closest('details').open=false;}
-      if(e.target.id==='cFirst'&&!value('cDay'))$('cDay').value=Number(e.target.value.slice(-2));
+      if(e.target.id==='cFirst'&&$('cDay')&&!value('cDay'))$('cDay').value=Number(e.target.value.slice(-2));
       if(e.target.id==='cFiles'){
         for(const f of Array.from(e.target.files||[])){if(files.length>=20)throw Error('20 хүртэл файл хавсаргана.');if(!['image/jpeg','image/png','image/webp','image/heic','image/heif','application/pdf'].includes(f.type)||!f.size||f.size>10*1024*1024)throw Error('Хоосон, дэмжихгүй эсвэл 10MB-аас том файл байна.');files.push(f);}
         e.target.value='';$('cFileList').innerHTML=fileList();

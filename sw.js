@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v279";
+const CACHE = "nayad-v280";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -45,8 +45,8 @@ const ASSETS = [
   "./statement-search.js?v=1",
   "./payment-statement.js?v=22",
   "./loans.js?v=14",
-  "./loan-contract-schedule.js?v=2",
-  "./loan-contract-editor.js?v=5",
+  "./loan-contract-schedule.js?v=3",
+  "./loan-contract-editor.js?v=6",
   "./loan-contract-editor.css?v=8",
   "./loan-payment.js?v=3",
   "./loan-actions.js?v=2",
@@ -152,14 +152,14 @@ function patchDocument(html){
   patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=22');
   patched=injectScriptBefore(patched,"./payment-center.js?v=38","./payment-statement.js?v=22");
   patched=injectScriptBefore(patched,"./payment-statement.js?v=22","./statement-search.js?v=1");
-  patched=injectScriptBefore(patched,"./loans.js?v=14","./loan-contract-schedule.js?v=2");
-  patched=patched.replace(/loan-contract-schedule\.js\?v=\d+/g,'loan-contract-schedule.js?v=2');
-  patched=injectScriptAfter(patched,"./loans.js?v=14","./loan-contract-editor.js?v=5");
+  patched=injectScriptBefore(patched,"./loans.js?v=14","./loan-contract-schedule.js?v=3");
+  patched=patched.replace(/loan-contract-schedule\.js\?v=\d+/g,'loan-contract-schedule.js?v=3');
+  patched=injectScriptAfter(patched,"./loans.js?v=14","./loan-contract-editor.js?v=6");
   if(!patched.includes('./loan-contract-editor.css'))patched=patched.replace('</head>','<link rel="stylesheet" href="./loan-contract-editor.css?v=8"></head>');
-  patched=patched.replace(/loan-contract-editor\.js\?v=\d+/g,'loan-contract-editor.js?v=5');
+  patched=patched.replace(/loan-contract-editor\.js\?v=\d+/g,'loan-contract-editor.js?v=6');
   patched=patched.replace(/loan-contract-editor\.css\?v=\d+/g,'loan-contract-editor.css?v=8');
   patched=patched.replace(/loan-payment\.js\?v=\d+/g,'loan-payment.js?v=3');
-  patched=injectScriptAfter(patched,"./loan-contract-editor.js?v=5","./loan-payment.js?v=3");
+  patched=injectScriptAfter(patched,"./loan-contract-editor.js?v=6","./loan-payment.js?v=3");
   patched=patched.replace(/loan-actions\.js\?v=\d+/g,'loan-actions.js?v=2');
   patched=injectScriptAfter(patched,"./loan-payment.js?v=3","./loan-actions.js?v=2");
   patched=patched.replace(/\.\/render\.js(?:\?v=\d+)?(?=")/g,"./render.js?v=2");

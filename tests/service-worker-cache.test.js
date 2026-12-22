@@ -130,8 +130,8 @@ assert.equal(patchedTwice.split('./payment-statement.js?v=22').length-1,1,'state
 assert.ok(patchedTwice.indexOf('./payment-statement.js?v=22')<patchedTwice.indexOf('./payment-center.js?v=38'),'statement loads before center');
 assert.ok(patchedTwice.indexOf('./statement-search.js?v=1')<patchedTwice.indexOf('./payment-statement.js?v=22'),'search loads before statement');
 
-for(const asset of ['./loan-contract-editor.js?v=5','./loan-contract-schedule.js?v=2'])assert.equal(patchedTwice.split(asset).length-1,1);
-assert.ok(patchedTwice.indexOf('./loans.js?v=14')<patchedTwice.indexOf('./loan-contract-editor.js?v=5'));
+for(const asset of ['./loan-contract-editor.js?v=6','./loan-contract-schedule.js?v=3'])assert.equal(patchedTwice.split(asset).length-1,1);
+assert.ok(patchedTwice.indexOf('./loans.js?v=14')<patchedTwice.indexOf('./loan-contract-editor.js?v=6'));
 
 assert.equal(patchedTwice.split('./loan-payment.js?v=3').length-1,1);
 
