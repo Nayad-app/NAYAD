@@ -149,22 +149,73 @@ export async function mount(root, db, dashboard) {
       remove.style.cssText='float:right;color:#c02020;font-size:20px';
       remove.setAttribute('aria-label','Дэлгүүр устгах');
       node('b',s.name,details);
-      node('p',s.address || 'Хаяг бүртгээгүй',details);
-      const expires = s.until && !s.until.startsWith('9999');
-      const remaining = expires ? Math.max(0,Math.ceil((Date.parse(s.until)-Date.now())/86400000)) : 0;
-      node('p',plans[s.kind][1]+(expires?' · '+new Date(s.until).toLocaleDateString('mn-MN')+' хүртэл · '+remaining+' хоног үлдсэн':''),details);
-      const history=node('details','',details);node('summary','Төлбөрийн түүх',history);
-      const members=node('details','',details);node('summary','Эзэмшигч ба гишүүд',members);
-      const waiting=node('p','Ачаалж байна…',history);
-      const pendingMembers=node('p','Ачаалж байна…',members);
-      db.rpc('admin_store_detail',{p_store:s.id}).then(({data,error})=>{
-        if(!waiting.isConnected)return;
-        if(error){waiting.textContent=pendingMembers.textContent='Мэдээлэл ачаалж чадсангүй.';return;}
-        waiting.remove();pendingMembers.remove();
-        for(const order of data.payments)node('p',new Date(order.at).toLocaleDateString('mn-MN')+' · '+order.months+' сарын Plus · '+Number(order.amount).toLocaleString('mn-MN')+' ₮',history);
-        if(!data.payments.length)node('p','Төлбөр бүртгэгдээгүй.',history);
-        for(const m of data.members)node('p',m.name+' · '+({owner:'Эзэмшигч',manager:'Менежер',staff:'Ажилтан'}[m.role]||'Гишүүн'),members);
-      });
+      const unknown='Бүртгэгдээгүй';
+      function time(value){
+        if(!value)return '—';
+        return new Intl.DateTimeFormat('mn-MN',{timeZone:'Asia/Ulaanbaatar',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
+      }
+      function row(parent,label,value){
+        const line=node('div','',parent);
+        line.style.cssText='display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px;border-bottom:1px solid var(--line);padding:3px 0;font-size:13px;line-height:1.35;overflow-wrap:anywhere';
+        node('span',label,line);return node('span',value,line);
+      }
+      const body=node('div','',details);
+      const loadDetail=async()=>{
+        body.textContent='Ачаалж байна…';
+        try{
+          const {data,error}=await db.rpc('admin_store_detail',{p_store:s.id});
+          if(error)throw error;
+          if(!body.isConnected)return;
+          body.replaceChildren();
+          const r=data.registration;
+          row(body,'Үүссэн',time(r.created));
+          row(body,'Үүсгэсэн',r.creator?[r.name,r.creator].filter(Boolean).join(' · '):unknown);
+          row(body,'Төхөөрөмж',r.device||unknown);
+          row(body,'Бүртгэлийн төлөв',r.complete?'Бүрэн':'Дутуу');
+          row(body,'Хаяг',s.address||unknown);
+          row(body,'Багц',plans[s.kind][1]);
+          const expires=s.until&&!s.until.startsWith('9999');
+          if(expires)row(body,'Дуусах',time(s.until)+' · '+Math.max(0,Math.ceil((Date.parse(s.until)-Date.now())/86400000))+' хоног');
+          const paymentLabel=o=>time(o.at)+' · '+Number(o.amount).toLocaleString('mn-MN')+' ₮';
+          row(body,'Сүүлд төлсөн',data.payments.length?paymentLabel(data.payments[0]):unknown);
+          const history=node('details','',body);node('summary','Төлбөрийн түүх',history);
+          for(const order of data.payments)row(history,order.months+' сарын Plus',paymentLabel(order));
+          if(!data.payments.length)node('small','Төлбөр бүртгэгдээгүй.',history);
+          node('strong','Эзэмшигч ба гишүүд · '+data.members.length,body);
+          for(const m of data.members){
+            const identity=node('details','',body);
+            node('summary',m.name+' · '+({owner:'Эзэмшигч',manager:'Менежер',staff:'Ажилтан'}[m.role]||'Гишүүн')+' · '+time(m.last),identity);
+            row(identity,'Хэрэглэгчийн ID',m.id);
+          }
+          const access=node('details','',body);
+          node('summary','Нэвтрэлтийн түүх',access);
+          const entries=node('div','',access);
+          let cursor=null,loading=false,started=false;
+          const more=button(access,'Өмнөхийг харах',page);
+          more.hidden=true;
+          async function page(){
+            if(loading)return;
+            loading=true;more.disabled=true;
+            try{
+              const {data:events,error}=await db.rpc('admin_store_access_page',{p_store:s.id,p_before:cursor});
+              if(error)throw error;
+              if(!access.isConnected)return;
+              started=true;
+              for(const e of events.slice(0,20)){
+                const entry=node('details','',entries);
+                node('summary',time(e.at)+' · '+(e.name||e.user_id.slice(0,8))+' · '+e.device,entry);
+                row(entry,'Хэрэглэгчийн ID',e.user_id);
+              }
+              if(!cursor&&!events.length)node('small','Сүүлийн 90 хоногт нэвтрэлт бүртгэгдээгүй.',entries);
+              cursor=events[19]?.id;more.hidden=events.length<=20;more.textContent='Өмнөхийг харах';
+            }catch{more.hidden=false;more.textContent='Дахин ачаалах';}
+            finally{loading=false;more.disabled=false;}
+          }
+          access.ontoggle=()=>{if(access.open&&!started)page();};
+          body.style.cssText='display:grid;gap:3px;font-size:13px;overflow-wrap:anywhere';
+        }catch{if(body.isConnected){body.textContent='Мэдээлэл ачаалж чадсангүй. ';button(body,'Дахин ачаалах',loadDetail);}}
+      };
+      loadDetail();
       if(mode==='list'){
         area.hidden=true;bar.hidden=true;search.hidden=true;
         const back=button(details,'← Дэлгүүрүүд',()=>{selected=null;draw();});

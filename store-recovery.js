@@ -66,6 +66,7 @@
     const selected=completeStores.find(store=>String(store.id)===String(selectedId))||completeStores[0];
     window.__nayadActiveStoreId=selected.id;
     window.__nayadActiveStore=selected;
+    window.__nayadNoteStoreAccess?.(selected.id);
     localStorage.setItem(ACTIVE_PREFIX+expectedUserId,selected.id);
     return true;
   }

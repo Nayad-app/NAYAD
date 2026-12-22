@@ -115,6 +115,18 @@
       return normalized;
     }
   }
+  let accessQueue=Promise.resolve();
+  function noteStoreAccess(storeId){
+    const client=sb(), uid=userId();
+    if(!uid||!storeId||!client?.auth?.getSession)return;
+    accessQueue=accessQueue.then(async()=>{
+      if(userId()!==uid)return;
+      const {data}=await client.auth.getSession();
+      if(data?.session?.user?.id!==uid)return;
+      await client.rpc('record_store_access',{p_store:storeId});
+    }).catch(()=>{});
+  }
+  window.__nayadNoteStoreAccess=noteStoreAccess;
   function clearRuntimeStoreState(){
     stores=[];
     initializedFor='';
@@ -265,6 +277,7 @@
       await window.__nayadCloudSyncQueue.catch(()=>{});
     }
     window.__nayadActiveStoreId=next.id;window.__nayadActiveStore=next;
+    noteStoreAccess(next.id);
     if(activeKey())localStorage.setItem(activeKey(),next.id);
     if((changed||permissionsChanged)&&window.__nayadState){
       const nextData=sanitizeStoreState(window.__nayadState.read());

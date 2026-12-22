@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v275";
+const CACHE = "nayad-v276";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -17,9 +17,9 @@ const ASSETS = [
   "./money-input.js?v=1",
   "./image-compress.js?v=1",
   "./registration-onboarding.js?v=2",
-  "./store-switcher.js?v=69",
+  "./store-switcher.js?v=70",
   "./store-background.js?v=1",
-  "./store-recovery.js?v=57",
+  "./store-recovery.js?v=58",
   "./registration-delete.js?v=2",
   "./cloud-runtime.js?v=59",
   "./auth-guard.js?v=59",
@@ -35,7 +35,7 @@ const ASSETS = [
   "./staff-self-service.js?v=5",
   "./profile-menu.js?v=12",
   "./notification-settings.js?v=1",
-  "./admin-dashboard.js?v=5",
+  "./admin-dashboard.js?v=6",
   "./subscription.js?v=6",
   "./invoice-cloud.js?v=83",
   "./supplier-cloud.js?v=64",
@@ -110,14 +110,14 @@ function patchDocument(html){
   patched=patched.replace(/\.\/app-state\.js\?v=\d+/g,"./app-state.js?v=39");
   patched=patched.replace(/\.\/money-input\.js\?v=\d+/g,"./money-input.js?v=1");
   patched=patched.replace(/\.\/registration-onboarding\.js\?v=\d+/g,"./registration-onboarding.js?v=2");
-  patched=patched.replace(/\.\/store-switcher\.js\?v=\d+/g,"./store-switcher.js?v=69");
-  patched=patched.replace(/\.\/store-recovery\.js\?v=\d+/g,"./store-recovery.js?v=57");
+  patched=patched.replace(/\.\/store-switcher\.js\?v=\d+/g,"./store-switcher.js?v=70");
+  patched=patched.replace(/\.\/store-recovery\.js\?v=\d+/g,"./store-recovery.js?v=58");
   patched=patched.replace(/\.\/registration-delete\.js\?v=\d+/g,"./registration-delete.js?v=2");
   patched=patched.replace(/\.\/cloud-runtime\.js\?v=\d+/g,"./cloud-runtime.js?v=59");
   patched=patched.replace(/\.\/auth-guard\.js\?v=\d+/g,"./auth-guard.js?v=59");
   patched=patched.replace(/\.\/share\.js\?v=\d+/g,"./share.js?v=41");
   patched=patched.replace(/\.\/profile-menu\.js\?v=\d+/g,"./profile-menu.js?v=12");
-  patched=patched.replace(/\.\/admin-dashboard\.js\?v=\d+/g,"./admin-dashboard.js?v=5");
+  patched=patched.replace(/\.\/admin-dashboard\.js\?v=\d+/g,"./admin-dashboard.js?v=6");
   patched=patched.replace(/\.\/subscription\.js\?v=\d+/g,"./subscription.js?v=6");
   patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=83");
   patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=38");
@@ -126,9 +126,9 @@ function patchDocument(html){
   patched=patched.replace(/\.\/loans\.js\?v=\d+/g,"./loans.js?v=14");
   patched=injectScriptBefore(patched,"./invoice-cloud.js?v=83","./money-input.js?v=1");
   patched=patched.replace(/\.\/contact-types\.js\?v=\d+/g,"./contact-types.js?v=37");
-  patched=injectScriptBefore(patched,"./store-switcher.js?v=69","./registration-onboarding.js?v=2");
-  patched=injectScriptAfter(patched,"./store-switcher.js?v=69","./store-recovery.js?v=57");
-  patched=injectScriptAfter(patched,"./store-recovery.js?v=57","./registration-delete.js?v=2");
+  patched=injectScriptBefore(patched,"./store-switcher.js?v=70","./registration-onboarding.js?v=2");
+  patched=injectScriptAfter(patched,"./store-switcher.js?v=70","./store-recovery.js?v=58");
+  patched=injectScriptAfter(patched,"./store-recovery.js?v=58","./registration-delete.js?v=2");
   patched=injectScriptAfter(patched,"./registration-delete.js?v=2","./auth-guard.js?v=59");
   patched=injectScriptAfter(patched,"./auth-guard.js?v=59","./remembered-login.js?v=4");
   patched=injectScriptAfter(patched,"./share.js?v=41","./vendor/qrcode.js?v=1");
@@ -139,7 +139,7 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./staff-salary.js?v=2","./staff-applications.js?v=1");
   patched=injectScriptAfter(patched,"./staff-applications.js?v=1","./staff-self-service.js?v=5");
   patched=injectScriptAfter(patched,"./staff-applications.js?v=1","./profile-menu.js?v=12");
-  patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./admin-dashboard.js?v=5");
+  patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./admin-dashboard.js?v=6");
   patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./notification-settings.js?v=1");
   patched=injectScriptAfter(patched,"./company-label.js","./subscription.js?v=6");
   patched=injectCloudRuntimeBeforeCloudModules(patched);

@@ -234,7 +234,7 @@
     if(state.view==='stores'){
       target.innerHTML=header()+'<div class="nayadAdminBody nayadStoreBody"><h1 class="nayadAdminTitle" id="nayadAdminTitle">Дэлгүүрүүд</h1><div id="adminStoreMap">Ачаалж байна…</div></div>';
       const container=target.querySelector('#adminStoreMap');
-      import('./admin-store-map.js?v=3').then(module=>module.mount(container,client(),state.data)).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
+      import('./admin-store-map.js?v=4').then(module=>module.mount(container,client(),state.data)).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
       return;
     }
     const content=state.view==='users'?renderUsers(state.data):state.view==='packages'?renderPackages(state.data):state.view==='payments'?renderPayments(state.data):renderHome(state.data);
@@ -279,7 +279,7 @@
           if(!matches())return;
           window.sheet('<h2>'+esc(store.name)+'</h2><div id="storePinEditor"></div><button class="secondary full" onclick="showProfileDetails()">Буцах</button>');
           const editor=document.getElementById('storePinEditor');
-          try{const module=await import('./admin-store-map.js?v=3');await module.editStorePin(editor,client(),store,matches);}
+          try{const module=await import('./admin-store-map.js?v=4');await module.editStorePin(editor,client(),store,matches);}
           catch{editor.textContent='Байршил ачаалж чадсангүй.';}
         };
         form.appendChild(pin);

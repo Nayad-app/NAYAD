@@ -38,10 +38,10 @@ const indexDeleteAsset=indexSource.match(/\.\/registration-delete\.js\?v=(\d+)/)
 assert.ok(deleteAsset,'the active-registration deletion code must be cached for the installed app');
 assert.ok(indexDeleteAsset,'the active-registration deletion code must load in the live document');
 assert.equal(indexDeleteAsset[1],deleteAsset[1],'index and service worker must load the same registration deletion code');
-assert.match(swSource,/\.\/store-switcher\.js\?v=69/);
-assert.match(indexSource,/\.\/store-switcher\.js\?v=69/,'index and service worker must load the same store switcher');
-assert.match(swSource,/\.\/store-recovery\.js\?v=57/);
-assert.match(indexSource,/\.\/store-recovery\.js\?v=57/,'store recovery must be loaded directly, not only injected by the service worker');
+assert.match(swSource,/\.\/store-switcher\.js\?v=70/);
+assert.match(indexSource,/\.\/store-switcher\.js\?v=70/,'index and service worker must load the same store switcher');
+assert.match(swSource,/\.\/store-recovery\.js\?v=58/);
+assert.match(indexSource,/\.\/store-recovery\.js\?v=58/,'store recovery must be loaded directly, not only injected by the service worker');
 assert.match(swSource,/\.\/auth-guard\.js\?v=59/);
 assert.match(indexSource,/\.\/auth-guard\.js\?v=59/,'auth guard must be loaded directly, not only injected by the service worker');
 assert.match(swSource,/\.\/cloud-runtime\.js\?v=59/);
@@ -62,8 +62,8 @@ assert.match(swSource,/\.\/share\.js\?v=41/);
 assert.match(indexSource,/\.\/share\.js\?v=41/,'index and service worker must load the same sharing code');
 assert.match(swSource,/\.\/profile-menu\.js\?v=12/);
 assert.match(indexSource,/\.\/profile-menu\.js\?v=12/,'index and service worker must load the profile drawer');
-assert.match(swSource,/\.\/admin-dashboard\.js\?v=5/);
-assert.match(indexSource,/\.\/admin-dashboard\.js\?v=5/,'index and service worker must load the timestamped payment dashboard');
+assert.match(swSource,/\.\/admin-dashboard\.js\?v=6/);
+assert.match(indexSource,/\.\/admin-dashboard\.js\?v=6/,'index and service worker must load the timestamped payment dashboard');
 assert.match(swSource,/\.\/subscription\.js\?v=6/);
 assert.match(indexSource,/\.\/subscription\.js\?v=6/,'index and service worker must load the subscription flow');
 assert.match(swSource,/\.\/member-permissions\.js\?v=4/);
@@ -75,13 +75,13 @@ vm.runInContext(swSource,context,{filename:'sw.js'});
 const legacyHtml='<body><script src="./store-switcher.js?v=58"></script><script src="./share.js?v=38"></script><script src="./invoice-cloud.js?v=68"></script></body>';
 const patchedOnce=context.patchDocument(legacyHtml);
 const patchedTwice=context.patchDocument(patchedOnce);
-for(const asset of ['./registration-onboarding.js?v=2',deleteAsset[0],'./store-recovery.js?v=57','./auth-guard.js?v=59','./cloud-runtime.js?v=59','./member-permissions.js?v=4']){
+for(const asset of ['./registration-onboarding.js?v=2',deleteAsset[0],'./store-recovery.js?v=58','./auth-guard.js?v=59','./cloud-runtime.js?v=59','./member-permissions.js?v=4']){
   assert.equal(patchedTwice.split(asset).length-1,1,`${asset} must be injected exactly once`);
 }
 assert.ok(
-  patchedTwice.indexOf('./registration-onboarding.js?v=2')<patchedTwice.indexOf('./store-switcher.js?v=69')&&
-  patchedTwice.indexOf('./store-switcher.js?v=69')<patchedTwice.indexOf('./store-recovery.js?v=57')&&
-  patchedTwice.indexOf('./store-recovery.js?v=57')<patchedTwice.indexOf(deleteAsset[0])&&
+  patchedTwice.indexOf('./registration-onboarding.js?v=2')<patchedTwice.indexOf('./store-switcher.js?v=70')&&
+  patchedTwice.indexOf('./store-switcher.js?v=70')<patchedTwice.indexOf('./store-recovery.js?v=58')&&
+  patchedTwice.indexOf('./store-recovery.js?v=58')<patchedTwice.indexOf(deleteAsset[0])&&
   patchedTwice.indexOf(deleteAsset[0])<patchedTwice.indexOf('./auth-guard.js?v=59')&&
   patchedTwice.indexOf('./auth-guard.js?v=59')<patchedTwice.indexOf('./money-input.js?v=1')&&
   patchedTwice.indexOf('./money-input.js?v=1')<patchedTwice.indexOf('./cloud-runtime.js?v=59')&&
@@ -90,7 +90,7 @@ assert.ok(
 );
 assert.equal(patchedTwice.split('./profile-menu.js?v=12').length-1,1,'profile drawer must be injected exactly once');
 assert.equal(patchedTwice.split('./staff-payroll.js?v=16').length-1,1,'staff payroll must be injected exactly once');
-assert.equal(patchedTwice.split('./admin-dashboard.js?v=5').length-1,1,'admin dashboard must be injected exactly once');
+assert.equal(patchedTwice.split('./admin-dashboard.js?v=6').length-1,1,'admin dashboard must be injected exactly once');
 assert.equal(patchedTwice.split('./subscription.js?v=6').length-1,1,'subscription flow must be injected exactly once');
 assert.ok(patchedTwice.indexOf('./subscription.js?v=6')<patchedTwice.indexOf('./member-permissions.js?v=4'),'permission guard must load after all feature modules');
 assert.equal(patchedTwice.split('./loans.js?v=14').length-1,1,'loan module must be injected exactly once');
