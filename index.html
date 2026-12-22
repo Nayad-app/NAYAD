@@ -33,6 +33,17 @@
     height:calc(76px + env(safe-area-inset-bottom, 0px));
     padding-bottom:calc(7px + env(safe-area-inset-bottom, 0px)); }
 }
+
+.modal.invoiceFormModal{align-items:flex-start;padding-top:max(16px,6svh,env(safe-area-inset-top))}
+.sheet.invoiceFormSheet{height:auto;min-height:0;max-height:calc(100svh - max(16px,6svh,env(safe-area-inset-top)) - 18px - env(safe-area-inset-bottom))}
+.invoiceDatePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.invoiceDatePair input{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+.invoiceExtras>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--border,#ddd);border-radius:11px;font-size:13px;font-weight:650}
+.invoiceExtras>summary::-webkit-details-marker{display:none}
+.invoiceExtras>summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}
+.invoiceExtras[open]>summary:after{transform:rotate(225deg)}
+.invoiceFormSheet .imageList:empty{display:none}
+
 </style>
 <style id="nayad-landing-styles">
 html:has(#landing:not(.hide)){background:#f1eee6}
@@ -400,7 +411,7 @@ window.__nayadApplyData=function(next,renderNow=true){
 <script src="./admin-dashboard.js?v=6"></script>
 <script src="./image-compress.js?v=1"></script>
 <script src="./cloud-runtime.js?v=59"></script>
-<script src="./invoice-cloud.js?v=83"></script>
+<script src="./invoice-cloud.js?v=84"></script>
 <script src="./statement-search.js?v=1"></script>
 <script src="./payment-statement.js?v=22"></script>
 <script src="./reports.js?v=5"></script>

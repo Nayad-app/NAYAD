@@ -493,6 +493,7 @@
 
   function renderPending(){
     const box=document.getElementById('cloudImageList'); if(!box)return;
+    const hint=document.getElementById("cloudImageOrderHint");if(hint)hint.hidden=pending.length<2;
     box.innerHTML=pending.map((x,i)=>`<div class="imageItem" data-index="${i}"><div class="drag" style="touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none">☷</div><img src="${esc(x.preview)}" alt="page ${i+1}"><div class="meta"><b>${i+1}-р хуудас</b><span>${esc(x.name)}</span><span class="pageBadge">Хуудас ${i+1}</span></div><button type="button" onclick="window.__removeCloudInvoiceImage(${i})">✕</button></div>`).join('');
     bindReorder();
   }
@@ -627,21 +628,40 @@
     reorderBound=false;
     const today=new Date().toISOString().slice(0,10);
     if(direct)ensureDirectInvoiceCompanyStyles();
-    const companyField=direct?directInvoiceCompanyField(companies):`<div class="card"><b>${esc(company.name)}</b></div>`;
+    const companyField=direct?directInvoiceCompanyField(companies):`<div class="field"><label>Харилцагч</label><div class="card"><b>${esc(company.name)}</b></div></div>`;
     openSheet(`<div class="row"><h2 style="margin:0">${draft?'Падаан засах':'Падаан нэмэх'}</h2><button type="button" class="secondary" aria-label="Хаах" onclick="window.__cancelCloudInvoice()">✕</button></div>${companyField}
+      <div class="invoiceDatePair">
       <div class="field"><label>Падааны огноо</label><input id="cloudIDate" type="date" value="${esc(draft?.date||today)}"></div>
-      <div class="field"><label>Төлөх хугацаа</label><input id="cloudIDueDate" type="date" value="${esc(draft?.due_date||'')}"></div>
-      <div class="field"><label>Падааны дугаар</label><input id="cloudINo" value="${esc(draft?.no||'')}" placeholder="INV-0001"></div>
+      <div class="field"><label>Төлөх огноо</label><input id="cloudIDueDate" type="date" value="${esc(draft?.due_date||'')}"></div>
+      </div>
       <div class="field"><label>Нийт дүн</label><input id="cloudIAmount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(Number(draft?.amount)||'')}" placeholder="0"></div>
-      <div class="field"><label>Хугацаандаа төлбөл (₮) — заавал биш</label><input id="cloudIDiscount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(onTimeAmount(draft)||'')}" placeholder="Жишээ: 96,000"></div>
-      <div class="field"><label>Хөнгөлөлтийн эцсийн өдөр — заавал биш</label><input id="cloudIDiscountDeadline" type="date" value="${esc(draft?.discount_deadline||'')}"></div><div id="cloudIDiscountHint" class="sub"></div>
-      <div class="field"><label>Нэмэлт тэмдэглэл — заавал биш</label><textarea id="cloudINote" maxlength="${edit?1000:500}" placeholder="Шаардлагатай зүйлээ тэмдэглэнэ үү">${esc(draft?.note||'')}</textarea></div>
-      <div class="field"><label>Падааны зураг — заавал биш, олон хуудас нэмэх боломжтой</label>
+      <div class="field"><label>Нэмэлт мэдээлэл</label><textarea id="cloudINote" maxlength="${edit?1000:500}" placeholder="Шаардлагатай зүйлээ тэмдэглэнэ үү">${esc(draft?.note||'')}</textarea></div>
+      <div class="field"><label>Падааны зураг</label>
         <div class="imageTools"><button type="button" class="secondary" onclick="document.getElementById('cloudGalleryInput').click()">🖼️ Зураг сонгох</button><button type="button" class="secondary" onclick="document.getElementById('cloudCameraInput').click()">📷 Камераар авах</button></div>
         <input id="cloudGalleryInput" type="file" accept="image/*" multiple class="hide"><input id="cloudCameraInput" type="file" accept="image/*" capture="environment" class="hide">
-        <div class="sub" style="margin-top:7px">Зүүн талын ☷ тэмдэг дээр дараад шууд дээш/доош чирж дарааллыг солино.</div><div id="cloudImageList" class="imageList"></div>
+        <div id="cloudImageOrderHint" hidden class="sub" style="margin-top:7px">Зүүн талын ☷ тэмдэг дээр дараад шууд дээш/доош чирж дарааллыг солино.</div><div id="cloudImageList" class="imageList"></div>
       </div>
+      <details class="invoiceExtras"><summary>Нэмэлт мэдээлэл оруулах</summary>
+      <div class="field"><label>Хугацаандаа төлбөл (₮)</label><input id="cloudIDiscount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(onTimeAmount(draft)||'')}" placeholder="Жишээ: 96,000"></div>
+      <div class="field"><label for="cloudIDiscountMonth">Хөнгөлөлттэй сар</label><input id="cloudIDiscountMonth" type="month" placeholder="YYYY-MM" value="${esc((draft?.discount_deadline||'').slice(0,7))}"><input id="cloudIDiscountDeadline" type="hidden" value="${esc(draft?.discount_deadline||'')}"></div><div id="cloudIDiscountHint" class="sub"></div>
+      <div class="field"><label>Падааны дугаар</label><input id="cloudINo" value="${esc(draft?.no||'')}" placeholder="INV-0001"></div>
+      </details>
       <div class="actions"><button class="secondary" onclick="window.__cancelCloudInvoice()">Болих</button><button id="cloudConfirmInvoiceBtn" class="primary" onclick="window.__saveCloudInvoice()">${edit?'ХАДГАЛАХ':'ПАДААН БҮРТГЭХ'}</button></div>`);
+    const month=document.getElementById('cloudIDiscountMonth');
+    const deadline=document.getElementById('cloudIDiscountDeadline');
+    const syncDeadline=()=>{
+      const selected=month.value,original=draft?.discount_deadline||'',due=val('cloudIDueDate');
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(selected))deadline.value='';
+      else if(original.slice(0,7)===selected)deadline.value=original;
+      else if(due.slice(0,7)===selected)deadline.value=due;
+      else{
+        const [year,m]=selected.split('-').map(Number);
+        deadline.value=selected+'-'+new Date(Date.UTC(year,m,0)).getUTCDate();
+      }
+      deadline.dispatchEvent(new Event('input'));
+    };
+    month?.addEventListener?.('input',syncDeadline);
+    document.getElementById('cloudIDueDate')?.addEventListener?.('input',syncDeadline);
     bindAmountPreview('cloudI');
     document.getElementById('modal')?.classList.add('invoiceFormModal');
     document.getElementById('sheet')?.classList.add('invoiceFormSheet');
