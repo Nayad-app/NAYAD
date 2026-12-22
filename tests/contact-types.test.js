@@ -183,3 +183,16 @@ for(const bankFields of [
   for(const key of Object.keys(bankFields))assert.equal(contact[key],bankFields[key],'existing banking values are preserved');
 }
 console.log('contact-types: PASS — optional bank fields and contact controls work');
+
+data.companies=[
+  {id:1,name:'Яруу',contactType:'organization',directorPhone:'7711',debt:30,status:'inactive'},
+  {id:2,name:'Амар',contactType:'organization',salesPhone:'7712',debt:10},
+  {id:3,name:'Бат',contactType:'person',phone:'7713',debt:90}
+];
+context.setContactListFilter('organization');
+context.filter('771');
+for(const [order,first,last] of [['debt','Яруу','Амар'],['name-asc','Амар','Яруу'],['name-desc','Яруу','Амар']]){
+  context.setContactListSort(order);
+  const names=[...contactListNode.innerHTML.matchAll(/<b>(.*?)<\/b>/g)].map(match=>match[1]);
+  assert.deepEqual(names,[first,last]);
+}

@@ -395,6 +395,8 @@
     return `<div class="contactListRow ${c.status==='inactive'?'inactive':''}" role="button" tabindex="0" onclick="company(${c.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();company(${c.id})}"><div class="contactListMain" data-zero="${debt===0}">${avatar(c)}<div class="contactListIdentity"><b>${esc(c.name)}</b><span class="contactListDebt">${window.money(debt)}</span></div>${call}</div></div>`;
   }
   const emptyList=message=>`<div class="contactListEmpty">${message}</div>`;
+  const contactSortOptions=[['debt','Их өртэй'],['name-asc','А–Я ↓'],['name-desc','Я–А ↑']];
+  let contactListSort='';
   let contactListType='all',contactListQuery='';
   function filteredContacts(){
     const q=contactListQuery.trim().toLowerCase().replace(/\s/g,'');
@@ -404,7 +406,19 @@
       if(!q)return true;
       const searchable=[contact.name,contact.phone,contact.directorPhone,contact.salesPhone].map(value=>String(value||'').toLowerCase().replace(/\s/g,'')).join(' ');
       return searchable.includes(q);
-    }).sort((a,b)=>(a.status==='inactive')-(b.status==='inactive')||String(a.name||'').localeCompare(String(b.name||''),'mn'));
+    }).sort((a,b)=>{
+      if(!contactListSort){
+        const statusOrder=(a.status==='inactive')-(b.status==='inactive');
+        if(statusOrder)return statusOrder;
+      }
+      if(contactListSort==='debt'){
+        const balance=c=>Math.max(Number(c.debt)||0,0);
+        const difference=balance(b)-balance(a);
+        if(difference)return difference;
+      }
+      const byName=String(a.name||'').localeCompare(String(b.name||''),'mn');
+      return contactListSort==='name-desc'?-byName:byName;
+    });
   }
   function renderContactList(){
     const list=document.getElementById('contactUnifiedList');if(!list)return;
@@ -412,13 +426,15 @@
   }
   function contactFilterIcon(type){
     if(type==='all')return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>';
+    if(type==='debt')return '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16 4 16 0V6M4 12v6c0 4 16 4 16 0v-6"/></svg>';
+    if(type.startsWith('name-'))return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"/></svg>';
     return icon(type);
   }
   function contactFilterControls(){
     const sliders='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M15 7h5M4 17h5M13 17h7"></path><circle cx="13" cy="7" r="2"></circle><circle cx="11" cy="17" r="2"></circle></svg>';
     const filters=[['all','Бүгд'],[PERSON,'Хувь хүн'],[ORGANIZATION,'Байгууллага']];
-    const options=filters.map(([value,label])=>{const active=contactListType===value;return `<button type="button" role="menuitemradio" aria-checked="${active}" class="${active?'active':''}" data-contact-filter="${value}" onclick="event.stopPropagation();setContactListFilter('${value}')"><span class="contactFilterMenuIcon">${contactFilterIcon(value)}</span><span>${label}</span><span class="contactFilterCheck" aria-hidden="true">${active?'✓':''}</span></button>`;}).join('');
-    return `<button id="contactFilterToggle" class="contactFilterToggle" type="button" aria-label="Харилцагчийн төрлийг шүүх" aria-haspopup="menu" aria-expanded="false" onclick="toggleContactFilterMenu(event)">${sliders}</button><div id="contactFilterMenu" class="contactFilterMenu hide" role="menu" aria-label="Харилцагчийн төрөл" onclick="event.stopPropagation()">${options}</div>`;
+    const buttons=(choices,group,selected,handler)=>choices.map(([value,label])=>{const active=selected===value;return `<button type="button" role="menuitemradio" aria-checked="${active}" class="${active?'active':''}" data-contact-${group}="${value}" onclick="event.stopPropagation();${handler}('${value}')"><span class="contactFilterMenuIcon">${contactFilterIcon(value)}</span><span>${label}</span><span class="contactFilterCheck" aria-hidden="true">${active?'✓':''}</span></button>`;}).join('');
+    return `<button id="contactFilterToggle" class="contactFilterToggle" type="button" aria-label="Харилцагч шүүх, эрэмбэлэх" aria-haspopup="menu" aria-expanded="false" onclick="toggleContactFilterMenu(event)">${sliders}</button><div id="contactFilterMenu" class="contactFilterMenu hide" role="menu" aria-label="Харилцагч шүүх, эрэмбэлэх" onclick="event.stopPropagation()"><div role="group" aria-label="Төрөл">${buttons(filters,'filter',contactListType,'setContactListFilter')}</div><div role="group" aria-label="Эрэмбэ" style="border-top:1px solid var(--line)">${buttons(contactSortOptions,'sort',contactListSort,'setContactListSort')}</div></div>`;
   }
   function closeContactFilterMenu(){const menu=document.getElementById('contactFilterMenu'),button=document.getElementById('contactFilterToggle');menu?.classList.add('hide');button?.setAttribute('aria-expanded','false');}
   function toggleContactFilterMenu(event){event?.stopPropagation?.();const menu=document.getElementById('contactFilterMenu'),button=document.getElementById('contactFilterToggle');if(!menu||!button)return;const opening=menu.classList.contains('hide');menu.classList.toggle('hide',!opening);button.setAttribute('aria-expanded',String(opening));}
@@ -432,7 +448,15 @@
   }
   function setContactListFilter(type){
     contactListType=type==='all'?'all':validType(type);
-    document.querySelectorAll('[data-contact-filter]').forEach(button=>{const active=button.dataset.contactFilter===contactListType;button.classList.toggle('active',active);button.setAttribute('aria-checked',String(active));const check=button.querySelector?.('.contactFilterCheck');if(check)check.textContent=active?'✓':'';});
+    updateContactChoices('filter',contactListType);
+  }
+  function setContactListSort(value){
+    if(!contactSortOptions.some(([key])=>key===value))return;
+    contactListSort=value;
+    updateContactChoices('sort',value);
+  }
+  function updateContactChoices(group,selected){
+    document.querySelectorAll('[data-contact-'+group+']').forEach(button=>{const active=button.getAttribute('data-contact-'+group)===selected;button.classList.toggle('active',active);button.setAttribute('aria-checked',String(active));const check=button.querySelector?.('.contactFilterCheck');if(check)check.textContent=active?'✓':'';});
     closeContactFilterMenu();
     renderContactList();
   }
@@ -504,6 +528,6 @@
   document.addEventListener?.('keydown',event=>{if(event.key==='Escape'){closeContactQuickActions();closeHomeDebtMenu();closeHomeQuickActions(true);closeContactFilterMenu();closeHomePeriodFilter();setContactCallNoticeMode(false);}});
   window.filterHomeCompanies=filterHomeCompanies;window.__nayadHomeSearchQuery=homeSearchQuery;
   window.__nayadHomeDebtList=homeDebtCompanies;window.__nayadHomeDebtControls=homeDebtControls;window.__nayadHomeDebtView=()=>homeDebtView;window.__nayadTodayDebtSummary=todayDebtSummary;window.__nayadPeriodDebtSummary=periodDebtSummary;window.__nayadHomePeriodLabel=homePeriodLabel;window.__nayadHomeDebtRisk=homeDebtRisk;window.toggleHomeDebtMenu=toggleHomeDebtMenu;window.closeHomeDebtMenu=closeHomeDebtMenu;window.toggleHomeQuickActions=toggleHomeQuickActions;window.closeHomeQuickActions=closeHomeQuickActions;window.setHomeDebtView=setHomeDebtView;window.showHomeDebtView=showHomeDebtView;window.showHomePeriodFilter=showHomePeriodFilter;window.closeHomePeriodFilter=closeHomePeriodFilter;window.showHomeCustomDateFilter=showHomeCustomDateFilter;window.applyHomePeriodFilter=applyHomePeriodFilter;window.applyHomeCustomDateFilter=applyHomeCustomDateFilter;
-  window.__nayadGetContactLogoChange=()=>pendingContactLogo?{file:pendingContactLogo.file||null,remove:Boolean(pendingContactLogo.remove)}:{file:null,remove:false};window.addCompany=showContactTypePicker;window.showContactTypePicker=showContactTypePicker;window.selectContactType=selectContactType;window.showContactForm=showContactForm;window.changeEditContactType=changeEditContactType;window.previewContactLogo=previewContactLogo;window.removeContactLogo=removeContactLogo;window.copyBankIban=copyBankIban;window.copyBankAccount=copyBankAccount;window.card=card;window.companies=companies;window.filter=filterContacts;window.setContactListFilter=setContactListFilter;window.toggleContactFilterMenu=toggleContactFilterMenu;window.closeContactFilterMenu=closeContactFilterMenu;window.company=company;window.showContactPhones=showContactPhones;window.showMissingContactPhone=showMissingContactPhone;window.closeMissingContactPhone=closeMissingContactPhone;window.openMissingContactEdit=openMissingContactEdit;window.saveCompany=saveCompany;window.editCompany=editCompany;window.saveEdit=saveEdit;
+  window.__nayadGetContactLogoChange=()=>pendingContactLogo?{file:pendingContactLogo.file||null,remove:Boolean(pendingContactLogo.remove)}:{file:null,remove:false};window.addCompany=showContactTypePicker;window.showContactTypePicker=showContactTypePicker;window.selectContactType=selectContactType;window.showContactForm=showContactForm;window.changeEditContactType=changeEditContactType;window.previewContactLogo=previewContactLogo;window.removeContactLogo=removeContactLogo;window.copyBankIban=copyBankIban;window.copyBankAccount=copyBankAccount;window.card=card;window.companies=companies;window.filter=filterContacts;window.setContactListSort=setContactListSort;window.setContactListFilter=setContactListFilter;window.toggleContactFilterMenu=toggleContactFilterMenu;window.closeContactFilterMenu=closeContactFilterMenu;window.company=company;window.showContactPhones=showContactPhones;window.showMissingContactPhone=showMissingContactPhone;window.closeMissingContactPhone=closeMissingContactPhone;window.openMissingContactEdit=openMissingContactEdit;window.saveCompany=saveCompany;window.editCompany=editCompany;window.saveEdit=saveEdit;
   injectStyle();
 })();

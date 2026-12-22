@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v274";
+const CACHE = "nayad-v275";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -50,7 +50,7 @@ const ASSETS = [
   "./loan-contract-editor.css?v=8",
   "./loan-payment.js?v=3",
   "./loan-actions.js?v=2",
-  "./contact-types.js?v=36",
+  "./contact-types.js?v=37",
   "./company-label.js",
   "./member-permissions.js?v=4"
 ];
@@ -125,7 +125,7 @@ function patchDocument(html){
   patched=patched.replace(/\.\/supplier-cloud\.js\?v=\d+/g,"./supplier-cloud.js?v=64");
   patched=patched.replace(/\.\/loans\.js\?v=\d+/g,"./loans.js?v=14");
   patched=injectScriptBefore(patched,"./invoice-cloud.js?v=83","./money-input.js?v=1");
-  patched=patched.replace(/\.\/contact-types\.js\?v=\d+/g,"./contact-types.js?v=36");
+  patched=patched.replace(/\.\/contact-types\.js\?v=\d+/g,"./contact-types.js?v=37");
   patched=injectScriptBefore(patched,"./store-switcher.js?v=69","./registration-onboarding.js?v=2");
   patched=injectScriptAfter(patched,"./store-switcher.js?v=69","./store-recovery.js?v=57");
   patched=injectScriptAfter(patched,"./store-recovery.js?v=57","./registration-delete.js?v=2");
@@ -146,7 +146,7 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./invoice-cloud.js?v=83","./payment-center.js?v=38");
   patched=injectScriptAfter(patched,"./payment-center.js?v=38","./loans.js?v=14");
   patched=injectScriptAfter(patched,"./payment-center.js?v=38","./invoice-cart.js?v=7");
-  patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=36");
+  patched=injectScriptBefore(patched,"./supplier-cloud.js?v=64","./contact-types.js?v=37");
   patched=injectScriptAfter(patched,"./subscription.js?v=6","./member-permissions.js?v=4");
   patched=injectScript(patched,"./mobile-fix.js?v=46");
   patched=patched.replace(/payment-statement\.js\?v=\d+/g,'payment-statement.js?v=22');
