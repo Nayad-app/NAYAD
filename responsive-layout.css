@@ -379,13 +379,17 @@
   }
 
   #app .contactList {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    display: block;
+    column-count: 2;
+    column-gap: 18px;
+  }
+
+  #app .contactListRow {
+    break-inside: avoid;
   }
 
   #app .contactListEmpty {
-    grid-column: 1 / -1;
+    column-span: all;
   }
 
   #app .contactSearchRow {

@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v288";
+const CACHE = "nayad-v289";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -7,7 +7,7 @@ const ASSETS = [
   "./",
   "./section-router.js?v=6",
   "./manifest.webmanifest",
-  "./responsive-layout.css?v=15",
+  "./responsive-layout.css?v=16",
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
