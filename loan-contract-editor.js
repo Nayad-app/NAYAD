@@ -33,7 +33,8 @@
     root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}if(e.key==='Tab'){const nodes=[...root.querySelectorAll('button,input,select,[tabindex="0"]')].filter(n=>!n.disabled&&!n.hidden&&n.getClientRects().length);const first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
     root.querySelector('input,button')?.focus();
   }
-  const field=(label,id,v,type='text',attrs='')=>`<label class="contractField"><span>${label}</span><input id="${id}" type="${type}" value="${esc(v)}" ${attrs}></label>`;
+  const requiredFields=new Set(['cName','cLender','cRegular','cFirst','cEnd','cStart','cDay','cTerm']);
+  const field=(label,id,v,type='text',attrs='')=>`<label class="contractField"><span>${label}${requiredFields.has(id) || (id==='cPrincipal' && !label.includes('заавал биш')) ? '<sup class="requiredMark" aria-label="заавал">*</sup>' : ''}</span><input id="${id}" type="${type}" value="${esc(v)}" ${attrs}></label>`;
   function iconPicker(){
     const icons=window.NayadLoanIcons;if(!icons)return '';
     return `<details class="loanIconPicker"><summary><span class="loanIconCircle" id="loanIconCurrent">${icons.svg(draft.icon)}</span><span>Icon сонгох</span><span aria-hidden="true">⌄</span></summary><div class="loanIconOptions" role="group" aria-label="Зээлийн icon">${Object.entries(icons.options).map(([key,[label]])=>`<label><input type="radio" name="loanIcon" value="${key}" ${draft.icon===key?'checked':''}><span class="loanIconCircle">${icons.svg(key)}</span><small>${label}</small></label>`).join('')}</div></details>`;

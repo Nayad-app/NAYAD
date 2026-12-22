@@ -546,7 +546,7 @@
   }
   function directInvoiceCompanyField(companies){
     directInvoiceCompanies=[...companies].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'mn',{sensitivity:'base'}));
-    return `<div class="field cloudInvoiceCompanyPicker" id="cloudInvoiceCompanyPicker"><label for="cloudICompanySearch">Харилцагч *</label><input id="cloudICompany" type="hidden" value=""><div class="cloudInvoiceCompanyControl"><input id="cloudICompanySearch" type="text" autocomplete="off" placeholder="Харилцагч сонгох эсвэл хайх" role="combobox" aria-autocomplete="list" aria-controls="cloudICompanyOptions" aria-expanded="false"><button class="cloudInvoiceCompanyToggle" type="button" aria-label="Харилцагчдын жагсаалт нээх" onclick="event.stopPropagation();window.__toggleCloudInvoiceCompanies()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button></div><div id="cloudICompanyOptions" class="cloudInvoiceCompanyOptions" role="listbox" hidden></div></div>`;
+    return `<div class="field cloudInvoiceCompanyPicker" id="cloudInvoiceCompanyPicker"><label for="cloudICompanySearch">Харилцагч<sup class="requiredMark" aria-label="заавал">*</sup></label><input id="cloudICompany" type="hidden" value=""><div class="cloudInvoiceCompanyControl"><input id="cloudICompanySearch" type="text" autocomplete="off" placeholder="Харилцагч сонгох эсвэл хайх" role="combobox" aria-autocomplete="list" aria-controls="cloudICompanyOptions" aria-expanded="false"><button class="cloudInvoiceCompanyToggle" type="button" aria-label="Харилцагчдын жагсаалт нээх" onclick="event.stopPropagation();window.__toggleCloudInvoiceCompanies()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button></div><div id="cloudICompanyOptions" class="cloudInvoiceCompanyOptions" role="listbox" hidden></div></div>`;
   }
   function renderDirectInvoiceCompanies(query=''){
     const options=document.getElementById('cloudICompanyOptions');
@@ -628,15 +628,15 @@
     reorderBound=false;
     const today=new Date().toISOString().slice(0,10);
     if(direct)ensureDirectInvoiceCompanyStyles();
-    const companyField=direct?directInvoiceCompanyField(companies):`<div class="field"><label>Харилцагч</label><div class="card"><b>${esc(company.name)}</b></div></div>`;
+    const companyField=direct?directInvoiceCompanyField(companies):`<div class="field"><label>Харилцагч<sup class="requiredMark" aria-label="заавал">*</sup></label><div class="card"><b>${esc(company.name)}</b></div></div>`;
     const excelButton='<button id="invoiceExcel" type="button" class="secondary" style="width:46px;height:44px;padding:8px;margin-bottom:2px" title="Excel-ээр орлогодох" aria-label="Excel-ээр орлогодох"><svg viewBox="0 0 32 30" width="28" height="26" aria-hidden="true"><rect x="10" y="3" width="20" height="24" rx="2" fill="#168251"/><path d="M19 9h8m-8 5h8m-8 5h8m-4-13v17" stroke="#fff"/><rect x="1" y="6" width="18" height="19" rx="2" fill="#107345"/><path d="m6 10 8 11m0-11L6 21" stroke="#fff" stroke-width="2.5"/></svg></button>';
     const picker=draft?companyField:`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">${companyField}${excelButton}</div>`;
     openSheet(`<div class="row"><h2 style="margin:0">${draft?'Падаан засах':'Падаан нэмэх'}</h2><button type="button" class="secondary" aria-label="Хаах" onclick="window.__cancelCloudInvoice()">✕</button></div>${picker}
       <div class="invoiceDatePair">
-      <div class="field"><label>Падааны огноо</label><input id="cloudIDate" type="date" value="${esc(draft?.date||today)}"></div>
-      <div class="field"><label>Төлөх огноо</label><input id="cloudIDueDate" type="date" value="${esc(draft?.due_date||'')}"></div>
+      <div class="field"><label for="cloudIDate">Падааны огноо<sup class="requiredMark" aria-label="заавал">*</sup></label><input id="cloudIDate" aria-required="true" type="date" value="${esc(draft?.date||today)}"></div>
+      <div class="field"><label for="cloudIDueDate">Төлөх огноо<sup class="requiredMark" aria-label="заавал">*</sup></label><input id="cloudIDueDate" aria-required="true" type="date" value="${esc(draft?.due_date||'')}"></div>
       </div>
-      <div class="field"><label>Нийт дүн</label><input id="cloudIAmount" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(Number(draft?.amount)||'')}" placeholder="0"></div>
+      <div class="field"><label for="cloudIAmount">Нийт дүн<sup class="requiredMark" aria-label="заавал">*</sup></label><input id="cloudIAmount" aria-required="true" data-money-input type="text" inputmode="decimal" autocomplete="off" value="${moneyInputText(Number(draft?.amount)||'')}" placeholder="0"></div>
       <div class="field"><label>Тэмдэглэл</label><textarea id="cloudINote" maxlength="${edit?1000:500}" placeholder="Шаардлагатай зүйлээ тэмдэглэнэ үү">${esc(draft?.note||'')}</textarea></div>
       <div class="field"><label>Падааны зураг</label>
         <div class="imageTools"><button type="button" class="secondary" onclick="document.getElementById('cloudGalleryInput').click()">🖼️ Зураг сонгох</button><button type="button" class="secondary" onclick="document.getElementById('cloudCameraInput').click()">📷 Камераар авах</button></div>

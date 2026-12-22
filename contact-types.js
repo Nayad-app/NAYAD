@@ -125,10 +125,10 @@
     injectStyle();
     const kind=validType(type),person=kind===PERSON,prefix=contact.id?'e':'new';
     const title=contact.id?'Харилцагчийн мэдээлэл засах':(person?'Хувь хүн бүртгэх':'Байгууллага бүртгэх');
-    const nameLabel=person?'Нэр *':'Байгууллагын нэр *';
+    const nameLabel=person?'Нэр<sup class="requiredMark" aria-label="заавал">*</sup>':'Байгууллагын нэр<sup class="requiredMark" aria-label="заавал">*</sup>';
     const fields=person
       ? input(prefix+'Name',nameLabel,contact.name||'',person?'Нэрээ оруулна уу':'Жишээ: MCS Ундаа')
-        +input(prefix+'Phone','Утас *',contact.phone||'', 'Утасны дугаараа оруулна уу','tel')
+        +input(prefix+'Phone','Утас<sup class="requiredMark" aria-label="заавал">*</sup>',contact.phone||'', 'Утасны дугаараа оруулна уу','tel')
         +(contact.id?'':input(prefix+'Address','Хаяг',contact.address||'','Хаягаа оруулна уу'))
         +area(prefix+'Note','Нэмэлт тэмдэглэл',contact.note||'','Шаардлагатай зүйлээ тэмдэглэнэ үү')
       : input(prefix+'Name',nameLabel,contact.name||'','Жишээ: MCS Ундаа')
