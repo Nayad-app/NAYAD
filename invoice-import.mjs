@@ -144,7 +144,7 @@ export function openImport(choices,initial,save){
       const book=await workbook();
       fillTemplate(book,choices,selected);
       const url=URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-      const a=document.createElement('a');a.href=url;a.download='NAYAD-padaan.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      const a=document.createElement('a');a.href=url;a.download='NAYAD-padaan-4-bagana.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch{error.textContent='Загвар татаж чадсангүй.';}
   };
   el('[data-pick]').onclick=()=>{
