@@ -22,3 +22,16 @@ test('reject invalid money, dates and mismatched breakdown',()=>{
  rows[1].due_date=rows[0].due_date;assert.throws(()=>S.validate(d,rows),/огноо/);
  assert.throws(()=>S.generate({...d,firstDate:'2026-02-30'}));
 });
+
+test('extension preserves paid and custom rows, adds monthly amounts only once',()=>{
+  const {draft,rows}=S.simple('2026-12-31','2027-01-31',2927500);
+  Object.assign(rows[0],{status:'paid',paid_amount:2927500,paid_at:'2026-12-31'});
+  rows[1].total_amount=2500000;
+  const before=JSON.parse(JSON.stringify(rows));
+  const extended=S.extendMonthly(rows,'2027-03-31',draft.regular,31);
+  assert.deepEqual(rows,before);
+  assert.deepEqual(extended.slice(0,2),before);
+  assert.deepEqual(extended.slice(2).map(r=>[r.due_date,r.total_amount,r.status,r.paid_amount]),[
+    ['2027-02-28',2927500,'pending',0],['2027-03-31',2927500,'pending',0]]);
+  assert.deepEqual(S.extendMonthly(extended,'2027-03-31',draft.regular,31),extended);
+});

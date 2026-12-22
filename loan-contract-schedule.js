@@ -50,6 +50,17 @@
     const rows=dates.map((due_date,i)=>({installment_number:i+1,due_date,total_amount:d.regular,principal_amount:null,interest_amount:null,status:'pending',paid_at:null,paid_amount:0}));
     validate(d,rows);return {draft:d,rows};
   }
-  const api={generate,validate,simple,money,validDate,monthDate};root.NayadLoanSchedule=api;
+  function extendMonthly(rows,endDate,regular,paymentDay){
+    const last=rows.at(-1)?.due_date;
+    if(!validDate(last)||!validDate(endDate)||endDate<last)throw Error('Сунгах огноог шалгана уу.');
+    const total=money(regular),extended=rows.slice();
+    for(let month=1;extended.at(-1).due_date<endDate;month++){
+      if(extended.length>=600)throw Error('Төлөлтийн тоо 1–600 байна.');
+      const due=monthDate(last,month,paymentDay);
+      extended.push({installment_number:extended.length+1,due_date:due<endDate?due:endDate,total_amount:total,principal_amount:null,interest_amount:null,status:'pending',paid_at:null,paid_amount:0});
+    }
+    return extended;
+  }
+  const api={extendMonthly,generate,validate,simple,money,validDate,monthDate};root.NayadLoanSchedule=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

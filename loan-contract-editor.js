@@ -49,8 +49,15 @@
     const name=value('cName').trim();if(!name)throw Error('Зээлийн нэрийг оруулна уу.');
     const result=S.simple(value('cFirst'),value('cEnd'),value('cRegular'));
     const changed=rows.length&&['firstDate','endDate','regular'].some(k=>String(result.draft[k])!==String(draft[k]));
-    if(changed&&loan&&savedRows.some(r=>r.status==='paid'))throw Error('Төлсөн түүхтэй байна. Хуваарь харах хэсгээс төлөөгүй мөрөө засна уу.');
-    if(!rows.length||changed)rows=result.rows;
+    const extension=loan&&rows.length&&result.draft.endDate>rows.at(-1).due_date
+      &&result.draft.firstDate===draft.firstDate&&result.draft.regular===Number(draft.regular);
+    if(extension){
+      rows=S.extendMonthly(rows,result.draft.endDate,result.draft.regular,result.draft.paymentDay);
+    }else if(!rows.length||changed){
+      if(loan&&savedRows.some(r=>r.status==='paid'))throw Error('Төлсөн түүхтэй байна. Хуваарь харах хэсгээс төлөөгүй мөрөө засна уу.');
+      rows=result.rows;
+    }
+    result.draft.term=rows.length;
     draft={...draft,...result.draft,lenderType:loan?.lender_type||'person',lenderName:loan?.lender_name||name,loanName:name,paymentDetails:paymentDetails()};
     if(loan)draft.startDate=loan.start_date;
     S.validate(draft,rows);return true;
