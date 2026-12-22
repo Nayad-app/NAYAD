@@ -36,7 +36,11 @@ context.window.addEventListener=()=>{};
 context.window.closeSheet=()=>{};
 context.window.nayadSupabase={
   auth:{getSession:async()=>{sessionChecks++;return {data:{session:{user:{id:newUserId}}},error:null}},onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
-  rpc:async name=>{
+  rpc:async (name,args)=>{
+    if(name==='record_store_access'){
+      assert.ok(membershipRows.some(row=>row.id===args.p_store));
+      return {error:null};
+    }
     assert.equal(name,'get_my_registrations');
     return {data:membershipRows,error:null};
   }
@@ -69,7 +73,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'store-switcher.js'),'utf8'),cont
   assert.doesNotMatch(oauthFix,/window\.__nayadUser=session\.user;\s*if\(typeof profileFromUser/,'OAuth must not hide an account change before profile isolation runs');
   const ready=await context.window.__nayadPrepareUserStore(newUserId);
   assert.equal(ready,true);
-  assert.equal(sessionChecks,4,'store loading must reconcile and verify the Supabase session user');
+  assert.equal(sessionChecks,5,'store loading and access recording must verify the session user');
   assert.equal(context.window.__nayadActiveStoreId,sharedStoreId,'the stale store from the previous account must be discarded');
   assert.equal(context.window.__nayadStoresUserId,newUserId,'the verified store list must be bound to the authenticated user');
   assert.ok(context.window.__nayadStores.some(store=>store.id===sharedStoreId),'the existing shared store must remain available');
