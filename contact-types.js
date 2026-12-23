@@ -270,7 +270,7 @@
     return `<label class="homeCompanySearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" id="homeCompanySearch" aria-label="Байгууллага хайх" placeholder="Байгууллага хайх" autocomplete="off" value="${esc(homeSearchQuery())}" oninput="filterHomeCompanies(this.value)"></label><button id="homeDebtMenuToggle" class="homeDebtMenuToggle" type="button" aria-label="Яаралтай бүртгэлийг шүүх, эрэмбэлэх" aria-haspopup="menu" aria-expanded="false" onclick="toggleHomeDebtMenu(event)">${sliders}</button><div id="homeDebtMenu" class="homeDebtMenu hide" role="menu" aria-label="Яаралтай бүртгэлийг шүүх, эрэмбэлэх" onclick="event.stopPropagation()">${options}</div>`;
   }
   function closeHomeDebtMenu(){const menu=document.getElementById('homeDebtMenu'),button=document.getElementById('homeDebtMenuToggle');menu?.classList.add('hide');button?.setAttribute('aria-expanded','false');}
-  function toggleHomeDebtMenu(event){event?.stopPropagation?.();const menu=document.getElementById('homeDebtMenu'),button=document.getElementById('homeDebtMenuToggle');if(!menu||!button)return;const opening=menu.classList.contains('hide');menu.classList.toggle('hide',!opening);button.setAttribute('aria-expanded',String(opening));}
+  function toggleHomeDebtMenu(event,forceOpen=false){event?.stopPropagation?.();const menu=document.getElementById('homeDebtMenu'),button=document.getElementById('homeDebtMenuToggle');if(!menu||!button)return;const opening=forceOpen||menu.classList.contains('hide');menu.classList.toggle('hide',!opening);button.setAttribute('aria-expanded',String(opening));}
   function closeHomeQuickActions(returnFocus=false){const menu=document.getElementById('homeQuickActionMenu'),button=document.getElementById('homeQuickActionToggle'),wasOpen=Boolean(menu&&!menu.classList.contains('hide'));menu?.classList.add('hide');button?.setAttribute('aria-expanded','false');if(returnFocus&&wasOpen)button?.focus?.();}
   function toggleHomeQuickActions(event){event?.stopPropagation?.();const menu=document.getElementById('homeQuickActionMenu'),button=document.getElementById('homeQuickActionToggle');if(!menu||!button)return;const opening=menu.classList.contains('hide');if(opening)closeHomeDebtMenu();menu.classList.toggle('hide',!opening);button.setAttribute('aria-expanded',String(opening));}
   function setHomeDebtView(value){
@@ -314,7 +314,13 @@
     overlay.addEventListener('click',event=>{if(event.target===overlay)closeHomePeriodFilter();});document.body.appendChild(overlay);return overlay;
   }
   function closeHomePeriodFilter(){document.getElementById('homePeriodOverlay')?.classList.add('hide');}
-  function showHomePeriodFilter(){
+  function showHomePeriodFilter(event){
+    if(window.__nayadActiveStore?.operation_role!=='supplier'){
+      closeHomeQuickActions();
+      toggleHomeDebtMenu(event,true);
+      document.getElementById('homeDebtMenu')?.querySelector('button')?.focus();
+      return;
+    }
     const selected=homePeriodView(),overlay=homePeriodOverlay(),supplier=window.__nayadActiveStore?.operation_role==='supplier';
     const rows=[['today','Өнөөдөр'],['next3','3 хоногт'],['next7','7 хоногт'],['next14','14 хоногт'],['this-month','Энэ сард'],['custom-date','Огноо сонгох']];
     overlay.innerHTML=`<section class="homePeriodDialog" role="dialog" aria-modal="true" aria-labelledby="homePeriodTitle"><div class="homePeriodHead"><h2 id="homePeriodTitle">${supplier?'Авах':'Төлөх'} хугацаа</h2><button type="button" class="homePeriodClose" onclick="closeHomePeriodFilter()" aria-label="Хаах">×</button></div><div class="homePeriodOptions">${rows.map(([value,label])=>{const active=selected===value,custom=value==='custom-date';return `<button type="button" class="homePeriodOption ${active?'selected':''}" aria-pressed="${active}" onclick="${custom?'showHomeCustomDateFilter()':`applyHomePeriodFilter('${value}')`}"><span class="homePeriodOptionIcon">${custom?homeCalendarIcon():homeClockIcon()}</span><span>${label}</span><span class="homePeriodCheck">${active?'✓':custom?'<svg class="homePeriodChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>':''}</span></button>`;}).join('')}</div></section>`;

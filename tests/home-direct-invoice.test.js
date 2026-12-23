@@ -16,7 +16,7 @@ assert.match(contactSource,/if\(!event\.target\?\.closest\?\.\('\.homeQuickActio
 assert.match(contactSource,/closeHomeQuickActions\(true\)/,'Escape must close the popover and return focus to the plus button');
 assert.match(indexSource,/supplier\?"ЯАРАЛТАЙ АВЛАГА":"ЯАРАЛТАЙ ӨГЛӨГ"/,'urgent heading must follow the registration direction');
 assert.match(indexSource,/onclick="showHomeDebtView\('all'\)"/,'debt-contact summary must reveal all debt contacts');
-assert.match(indexSource,/onclick="showHomePeriodFilter\(\)"/,'payment-period summary must open the approved centered filter');
+assert.match(indexSource,/onclick="showHomePeriodFilter\(event\)"/,'period summary must pass the originating click to its filter');
 assert.match(contactSource,/id="homeCompanySearch"/,'approved search replaces the five quick filters');
 for(const label of ['Өнөөдөр','3 хоногт','7 хоногт','14 хоногт','Энэ сард','Огноо сонгох'])assert.match(contactSource,new RegExp(label));
 assert.match(contactSource,/className='homePeriodOverlay hide'/,'the payment-period picker must use its own centered overlay');
