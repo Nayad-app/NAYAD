@@ -34,14 +34,14 @@ function button(parent, label, action) {
 }
 function located(s) { return Number.isFinite(s?.lat) && Number.isFinite(s?.lng); }
 
-export async function mount(root, db, dashboard) {
+export async function mount(root, db, dashboard, initialStoreId) {
   const result = await db.rpc('admin_store_map');
   let L;
   if (!root.isConnected) return;
   if (result.error) throw Error('Дэлгүүрүүдийг ачаалж чадсангүй.');
   const stores = result.data;
   const phones = new Map(dashboard.packages.map(item=>[item.store_id,item.owner_phone]));
-  let mode = 'list', filter = '', query = '', selected, map, pending, editing = false;
+  let mode = 'list', filter = '', query = '', selected = stores.find(store=>store.id===initialStoreId), map, pending, editing = false;
   function draw() {
     map?.remove();
     map = null;

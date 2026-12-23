@@ -1,5 +1,5 @@
 // Tap to expand loan actions.
-const CACHE = "nayad-v293";
+const CACHE = "nayad-v294";
 
 const ASSETS = [
   "./invoice-viewer.js?v=3",
@@ -35,7 +35,7 @@ const ASSETS = [
   "./staff-self-service.js?v=5",
   "./profile-menu.js?v=12",
   "./notification-settings.js?v=1",
-  "./admin-dashboard.js?v=6",
+  "./admin-dashboard.js?v=7",
   "./subscription.js?v=6",
   "./invoice-cloud.js?v=90",
   "./supplier-cloud.js?v=64",
@@ -117,7 +117,7 @@ function patchDocument(html){
   patched=patched.replace(/\.\/auth-guard\.js\?v=\d+/g,"./auth-guard.js?v=59");
   patched=patched.replace(/\.\/share\.js\?v=\d+/g,"./share.js?v=41");
   patched=patched.replace(/\.\/profile-menu\.js\?v=\d+/g,"./profile-menu.js?v=12");
-  patched=patched.replace(/\.\/admin-dashboard\.js\?v=\d+/g,"./admin-dashboard.js?v=6");
+  patched=patched.replace(/\.\/admin-dashboard\.js\?v=\d+/g,"./admin-dashboard.js?v=7");
   patched=patched.replace(/\.\/subscription\.js\?v=\d+/g,"./subscription.js?v=6");
   patched=patched.replace(/\.\/invoice-cloud\.js\?v=\d+/g,"./invoice-cloud.js?v=90");
   patched=patched.replace(/\.\/payment-center\.js\?v=\d+/g,"./payment-center.js?v=38");
@@ -139,7 +139,7 @@ function patchDocument(html){
   patched=injectScriptAfter(patched,"./staff-salary.js?v=2","./staff-applications.js?v=1");
   patched=injectScriptAfter(patched,"./staff-applications.js?v=1","./staff-self-service.js?v=5");
   patched=injectScriptAfter(patched,"./staff-applications.js?v=1","./profile-menu.js?v=12");
-  patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./admin-dashboard.js?v=6");
+  patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./admin-dashboard.js?v=7");
   patched=injectScriptAfter(patched,"./profile-menu.js?v=12","./notification-settings.js?v=1");
   patched=injectScriptAfter(patched,"./company-label.js","./subscription.js?v=6");
   patched=injectCloudRuntimeBeforeCloudModules(patched);
@@ -275,13 +275,19 @@ self.addEventListener('push',event=>{
  let payload={};try{payload=event.data?.json()||{};}catch{}
  event.waitUntil(self.registration.showNotification(payload.title||'NAYAD · Сануулга',{
   body:payload.body||'Төлбөрийн сануулгаа шалгана уу.',icon:'./icon-192.png',badge:'./icon-192.png',
-  tag:payload.tag||'nayad-reminder',data:{store_id:payload.store_id||''},
+  tag:payload.tag||'nayad-reminder',data:{store_id:payload.store_id||'',admin_notice:payload.admin_notice||''},
  }));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  if(event.notification.data?.admin_notice){
+    const app=windows.find(w=>new URL(w.url).origin===self.location.origin);
+    if(app){await app.focus();app.postMessage({type:'NAYAD_ADMIN_NOTICE'});}
+    else await self.clients.openWindow(new URL('/?admin_notice=1',self.location.origin).href);
+    return;
+  }
   for(const client of windows){if(new URL(client.url).origin===self.location.origin){await client.focus();client.postMessage({type:'NAYAD_OPEN_REMINDERS',store_id:event.notification.data?.store_id||''});return;}}
   await self.clients.openWindow(new URL('/?reminders='+encodeURIComponent(event.notification.data?.store_id||'1'),self.location.origin).href);
  })());

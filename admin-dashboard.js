@@ -4,6 +4,7 @@
   window.__nayadAdminDashboardV2=true;
 
   const STYLE=`<style id="nayad-admin-dashboard-styles">
+  .adminBellWrap{position:relative}.adminBell{position:relative;width:38px;height:38px;border-radius:10px;background:var(--surface,#fff);color:var(--text,#181818);font-size:20px}.adminBell b{position:absolute;right:-3px;top:-3px;border-radius:12px;background:#ffbf32;color:#171717;font:700 11px/18px system-ui;min-width:18px}.adminNoticePanel{position:absolute;right:0;top:44px;z-index:4;width:min(322px,calc(100vw - 40px));box-sizing:border-box;max-height:64dvh;overflow:auto;background:var(--surface,#fff);color:var(--text,#171717);border:1px solid var(--line,#ddd);border-radius:14px;padding:12px;box-shadow:0 8px 26px #0002}.adminNoticePanel strong{display:block;font-size:16px;margin:0 0 5px}.adminNoticePanel button{display:block;width:100%;text-align:left;color:inherit;background:transparent;border:0;border-top:1px solid var(--line,#ddd);padding:10px 3px;font-size:13px}.adminNoticePanel small{display:block;color:var(--muted,#666);margin-top:3px}.adminNoticePanel [data-unread=true] b:before{content:"● ";color:#c69000}
   body.nayadAdminOpen{overflow:hidden}
   .nayadAdminRoot{position:fixed;inset:0;z-index:85;display:none;justify-content:center;background:rgba(17,17,17,.22)}
   .nayadAdminRoot.open{display:flex}
@@ -123,8 +124,58 @@
     return root;
   }
 
+  let notices={items:[],unread:0},noticeError='',noticeTimer,noticeRequest=0,noticeLimit=30;
+  function activeAdmin(){
+    return currentUserId() && currentUserId()===state.userId && state.data && document.getElementById('nayadAdminRoot')?.classList.contains('open');
+  }
+  function noticeContents(){
+    if(noticeError)return '<button data-refresh>Ачаалж чадсангүй · Дахин оролдох</button>';
+    const rows=notices.items.map(n=>{
+      const paid=n.kind==='payment';
+      const detail=paid?[money(n.amount),n.months+' сарын Plus',n.ends_at?'Дуусах '+dateTime(n.ends_at).slice(0,10):''].filter(Boolean).join(' · '):n.actor_name;
+      return `<button type="button" data-notice="${esc(n.id)}" data-unread="${!n.read_at}"><b>${paid?'Plus төлбөр баталгаажлаа':'Шинэ хэрэглэгч бүртгүүллээ'}</b><small>${esc([n.store_name,detail].filter(Boolean).join(' · '))}</small><small>${dateTime(n.occurred_at).slice(0,16)}</small></button>`;
+    }).join('');
+    return rows+(notices.items.length===noticeLimit && noticeLimit<500?'<button data-more>Цааш үзэх</button>':'')||'Мэдэгдэл алга';
+  }
+  function updateNotices(){
+    const badge=document.querySelector('#adminNoticeCount'),list=document.querySelector('#adminNoticeItems');
+    if(badge)badge.textContent=notices.unread||'';
+    const html=noticeContents();
+    if(list && html!==list.dataset.content){list.innerHTML=html;list.dataset.content=html;}
+  }
+  async function refreshNotices(read=null){
+    if(!activeAdmin())return;
+    const seq=++noticeRequest;
+    try{
+      const {data,error}=await client().rpc('admin_notifications',{p_read:read,p_limit:noticeLimit});
+      if(error)throw error;
+      if(seq!==noticeRequest || !activeAdmin())return;
+      notices=data;noticeError='';
+    }catch{if(seq!==noticeRequest || !activeAdmin())return;noticeError='error';}
+    updateNotices();
+  }
+  function toggleBell(open){
+    const panel=document.querySelector('#adminNoticePanel'),bell=document.querySelector('#adminBell');
+    if(!panel||!bell)return;
+    panel.hidden=!open;bell.setAttribute('aria-expanded',String(open));
+    if(open){updateNotices();refreshNotices();}
+  }
+  document.addEventListener('click',async event=>{
+    const target=event.target;
+    if(!activeAdmin()||!target.closest)return;
+    if(target.closest('#adminBell')){toggleBell(document.querySelector('#adminNoticePanel').hidden);return;}
+    const item=target.closest('[data-notice]');
+    if(item){
+      const notice=notices.items.find(n=>n.id===item.dataset.notice);
+      if(!notice)return;
+      toggleBell(false);state.view='stores';state.selectedStoreId=notice.store_id;render();await refreshNotices(notice.id);return;
+    }
+    if(target.closest('[data-more]')){noticeLimit=Math.min(500,noticeLimit+30);refreshNotices();return;}
+    if(target.closest('[data-refresh]')){refreshNotices();return;}
+    if(!target.closest('#adminNoticePanel'))toggleBell(false);
+  });
   function header(){
-    return `<div class="nayadAdminTop"><button class="nayadAdminBack" type="button" onclick="nayadAdminBack()" aria-label="Буцах">${ICON.back}</button><div class="nayadAdminBrand">NA<span class="y">Y</span>AD</div><div class="nayadAdminSecure">${ICON.shield}<span>Зөвхөн админ</span></div></div>`;
+    return `<div class="nayadAdminTop"><button class="nayadAdminBack" type="button" onclick="nayadAdminBack()" aria-label="Буцах">${ICON.back}</button><div class="nayadAdminBrand">NA<span class="y">Y</span>AD</div><div class="adminBellWrap">${state.loading||state.error?'':`<button id="adminBell" class="adminBell" type="button" aria-label="Админы мэдэгдэл" aria-expanded="false" aria-controls="adminNoticePanel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 17c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 0 5 2 7H5Zm5 3a2 2 0 0 0 4 0"/></svg><b id="adminNoticeCount">${notices.unread||''}</b></button><section id="adminNoticePanel" class="adminNoticePanel" hidden><strong>Мэдэгдэл</strong><div id="adminNoticeItems"></div></section>`}</div></div>`;
   }
   function heading(title,lead=''){
     return `<div class="nayadAdminEyebrow">АДМИНЫ УДИРДЛАГА</div><h1 class="nayadAdminTitle" id="nayadAdminTitle">${esc(title)}</h1>${lead?`<p class="nayadAdminLead">${esc(lead)}</p>`:''}`;
@@ -234,7 +285,8 @@
     if(state.view==='stores'){
       target.innerHTML=header()+'<div class="nayadAdminBody nayadStoreBody"><h1 class="nayadAdminTitle" id="nayadAdminTitle">Дэлгүүрүүд</h1><div id="adminStoreMap">Ачаалж байна…</div></div>';
       const container=target.querySelector('#adminStoreMap');
-      import('./admin-store-map.js?v=4').then(module=>module.mount(container,client(),state.data)).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
+      const storeId=state.selectedStoreId;
+      import('./admin-store-map.js?v=5').then(module=>module.mount(container,client(),state.data,storeId)).catch(()=>{container.textContent='Газрын зураг ачаалж чадсангүй.';});
       return;
     }
     const content=state.view==='users'?renderUsers(state.data):state.view==='packages'?renderPackages(state.data):state.view==='payments'?renderPayments(state.data):renderHome(state.data);
@@ -244,6 +296,7 @@
   async function show(view='stores'){
     const userId=currentUserId();
     if(!userId)return;
+    window.clearInterval?.(noticeTimer);noticeRequest++;notices={items:[],unread:0};noticeLimit=30;noticeError='';
     const root=ensureRoot();
     root.classList.add('open');root.setAttribute('aria-hidden','false');document.body.classList.add('nayadAdminOpen');
     state.selectedStoreId='';state.view=['home','users','packages','payments','stores'].includes(view)?view:'home';state.query='';state.filter='all';state.paymentDate='';state.error='';state.loading=true;render();
@@ -254,9 +307,13 @@
     }catch(error){
       state.data=null;state.error=error?.message||'Админы мэдээлэл ачаалж чадсангүй.';
     }finally{state.loading=false;render();}
+    if(activeAdmin()){
+      refreshNotices();noticeTimer=window.setInterval?.(()=>refreshNotices(),30000);
+    }
   }
   function close(returnToProfile=false){
     const root=document.getElementById('nayadAdminRoot');
+    window.clearInterval?.(noticeTimer);noticeRequest++;
     root?.classList.remove('open');root?.setAttribute('aria-hidden','true');document.body.classList.remove('nayadAdminOpen');
     root?.querySelector('#nayadAdminContent')?.replaceChildren?.();
     if(returnToProfile&&typeof window.showProfileDetails==='function')setTimeout(()=>window.showProfileDetails(),0);
@@ -279,7 +336,7 @@
           if(!matches())return;
           window.sheet('<h2>'+esc(store.name)+'</h2><div id="storePinEditor"></div><button class="secondary full" onclick="showProfileDetails()">Буцах</button>');
           const editor=document.getElementById('storePinEditor');
-          try{const module=await import('./admin-store-map.js?v=4');await module.editStorePin(editor,client(),store,matches);}
+          try{const module=await import('./admin-store-map.js?v=5');await module.editStorePin(editor,client(),store,matches);}
           catch{editor.textContent='Байршил ачаалж чадсангүй.';}
         };
         form.appendChild(pin);
@@ -299,8 +356,24 @@
   }
 
   document.head.insertAdjacentHTML('beforeend',`<style>.nayadAdminProfileEntry{display:flex;align-items:center;gap:11px;text-align:left;padding:12px 14px!important}.nayadAdminProfileEntry>svg:first-child{width:24px;height:24px;fill:none;stroke:#D49E00;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nayadAdminProfileEntry>span{flex:1}.nayadAdminProfileEntry b{display:block;font-size:13px}.nayadAdminProfileEntry small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.nayadAdminProfileEntry .nayadAdminChevron{width:17px;height:17px}</style>`);
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.getElementById('nayadAdminRoot')?.classList.contains('open')){event.preventDefault();back();}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.getElementById('nayadAdminRoot')?.classList.contains('open')){event.preventDefault();const panel=document.querySelector("#adminNoticePanel");if(panel && !panel.hidden){toggleBell(false);document.querySelector("#adminBell")?.focus();}else back();}});
 
+  async function showPushInbox(){
+    if(!currentUserId()||!await canAccess())return;
+    await show('stores');
+    if(activeAdmin())toggleBell(true);
+  }
+  window.navigator?.serviceWorker?.addEventListener('message',event=>{
+    if(event.data?.type==='NAYAD_ADMIN_NOTICE')showPushInbox();
+  });
+  if(window.location?.search && new URLSearchParams(window.location.search).has('admin_notice')){
+    const startup=window.setInterval(async()=>{
+      if(!currentUserId()||!client())return;
+      window.clearInterval(startup);
+      const url=new URL(window.location.href);url.searchParams.delete('admin_notice');window.history.replaceState(null,'',url);
+      await showPushInbox();
+    },500);
+  }
   window.__nayadCanAccessAdmin=canAccess;
   window.showNayadAdmin=show;
   window.closeNayadAdmin=close;
