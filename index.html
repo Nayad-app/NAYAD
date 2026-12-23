@@ -201,7 +201,12 @@ html.nightMode .authError{background:#3D2022;border-color:#713B3D;color:#FFD9D9}
 </style>
 <link rel="stylesheet" href="./night-mode.css?v=2">
 <style>@media (max-width:1023px){#app .bottom{grid-template-columns:repeat(5,minmax(0,1fr))}#app .bottom .nav{min-width:0;flex:1;padding-inline:1px}}</style><script src="./invoice-viewer.js?v=3"></script><style>sup.requiredMark{display:inline;color:#d34b4b;font:400 .78em/0 system-ui,sans-serif;vertical-align:super;margin-inline-start:.18em}</style>
-</head>
+<style>
+#invoiceFileMenu{position:fixed;inset:auto;margin:0;padding:3px 6px;border:1px solid var(--line,#ddd);border-radius:14px;background:var(--card,#fff);color:var(--text,#181818);box-shadow:0 8px 24px #0002}
+#invoiceFileMenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;color:inherit;background:transparent;border:0;font:inherit;font-weight:650;text-align:left}
+#invoiceFileMenu button+button{border-top:1px solid var(--line,#ddd)}
+#invoiceFileMenu svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+</style></head>
 <body>
 <div id="splash" class="splash"><div><h1 aria-label="NAYAD"><span>N</span><span>A</span><span class="y">Y</span><span>A</span><span>D</span></h1><p>Төлбөр тооцооны систем</p></div></div>
 <script>performance.mark("nayad-splash-start");</script>
@@ -415,7 +420,7 @@ window.__nayadApplyData=function(next,renderNow=true){
 <script src="./admin-dashboard.js?v=6"></script>
 <script src="./image-compress.js?v=1"></script>
 <script src="./cloud-runtime.js?v=59"></script>
-<script src="./invoice-cloud.js?v=89"></script>
+<script src="./invoice-cloud.js?v=90"></script>
 <script src="./statement-search.js?v=1"></script>
 <script src="./payment-statement.js?v=22"></script>
 <script src="./reports.js?v=5"></script>

@@ -629,8 +629,12 @@
     const today=new Date().toISOString().slice(0,10);
     if(direct)ensureDirectInvoiceCompanyStyles();
     const companyField=direct?directInvoiceCompanyField(companies):`<div class="field"><label>Харилцагч<sup class="requiredMark" aria-label="заавал">*</sup></label><div class="card"><b>${esc(company.name)}</b></div></div>`;
-    const excelButton='<button id="invoiceExcel" type="button" class="secondary" style="width:46px;height:44px;padding:8px;margin-bottom:2px" title="Excel-ээр орлогодох" aria-label="Excel-ээр орлогодох"><svg viewBox="0 0 32 30" width="28" height="26" aria-hidden="true"><rect x="10" y="3" width="20" height="24" rx="2" fill="#168251"/><path d="M19 9h8m-8 5h8m-8 5h8m-4-13v17" stroke="#fff"/><rect x="1" y="6" width="18" height="19" rx="2" fill="#107345"/><path d="m6 10 8 11m0-11L6 21" stroke="#fff" stroke-width="2.5"/></svg></button>';
-    const picker=draft?companyField:`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">${companyField}${excelButton}</div>`;
+    const excelButton='<button id="invoiceExcel" type="button" class="secondary" style="width:46px;height:44px;padding:8px;margin-bottom:2px" popovertarget="invoiceFileMenu" title="Падааны файл" aria-label="Падааны файл"><svg viewBox="0 0 32 30" width="28" height="26" aria-hidden="true"><rect x="10" y="3" width="20" height="24" rx="2" fill="#168251"/><path d="M19 9h8m-8 5h8m-8 5h8m-4-13v17" stroke="#fff"/><rect x="1" y="6" width="18" height="19" rx="2" fill="#107345"/><path d="m6 10 8 11m0-11L6 21" stroke="#fff" stroke-width="2.5"/></svg></button>';
+    const fileMenu=`<div id="invoiceFileMenu" popover="auto" aria-label="Падааны файл">
+      <button type="button" data-template><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Загвар татах</button>
+      <button type="button" data-pick><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>Файл сонгох</button>
+    </div><input id="invoiceImportFile" type="file" accept=".xlsx" hidden>`;
+    const picker=draft?companyField:`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">${companyField}${excelButton}</div>${fileMenu}`;
     openSheet(`<div class="row"><h2 style="margin:0">${draft?'Падаан засах':'Падаан нэмэх'}</h2><button type="button" class="secondary" aria-label="Хаах" onclick="window.__cancelCloudInvoice()">✕</button></div>${picker}
       <div class="invoiceDatePair">
       <div class="field"><label for="cloudIDate">Падааны огноо<sup class="requiredMark" aria-label="заавал">*</sup></label><input id="cloudIDate" aria-required="true" type="date" value="${esc(draft?.date||today)}"></div>
@@ -650,48 +654,65 @@
       </details>
       <div class="actions"><button class="secondary" onclick="window.__cancelCloudInvoice()">Болих</button><button id="cloudConfirmInvoiceBtn" class="primary" onclick="window.__saveCloudInvoice()">${edit?'ХАДГАЛАХ':'ПАДААН БҮРТГЭХ'}</button></div>`);
     const excel=document.getElementById('invoiceExcel');
-    if(excel)excel.onclick=async()=>{
-      const choices=companies.map(item=>({target:invoiceTarget(item),invoices:item.invoices||[]}));
-      const initial=cloudCompanyTarget&&choices.find(({target})=>cloudCompanyTarget.supplierId
-        ? target.supplierId===cloudCompanyTarget.supplierId
-        : String(target.localId)===String(cloudCompanyTarget.localId));
-      excel.disabled=true;
-      try{
-        const importer=await import('./invoice-import.mjs?v=6');
-        if(!excel.isConnected)return;
-        importer.openImport(choices,initial,async rows=>{
-          if(window.__nayadCriticalOperation)throw new Error('Өмнөх хадгалалт дууссаны дараа оролдоно уу.');
-          const token='excel:'+crypto.randomUUID();
-          window.__nayadCriticalOperation=token;
-          try{
-            await queueCloudSync(async()=>{
-              const sb=client();
-              const session=(await sb?.auth.getSession())?.data?.session;
-              const active=await store();
-              const writer=session && operationClient(session,sb);
-              const suppliers=new Map(),payload=[];
-              for(const {choice,...row} of rows){
-                const target=choice.target;
-                if(!writer||session.user.id!==target.userId||active?.id!==target.storeId)throw Error('Дэлгүүр эсвэл хэрэглэгч солигдсон байна.');
-                if(!suppliers.has(choice)){
-                  const company=currentCompany(target);
-                  if(!company || company.status==='inactive' || (target.supplierId && company.supabase_supplier_id!==target.supplierId))throw Error(row.line+'-р мөр: харилцагч олдсонгүй.');
-                  const supplier=await ensureSupplier(active,company,{requireExistingId:!!target.supplierId,client:writer});
-                  suppliers.set(choice,supplier.id);
+    if(excel){
+      const menu=document.getElementById('invoiceFileMenu');
+      const fileInput=document.getElementById('invoiceImportFile');
+      const positionMenu=()=>{
+        const bounds=excel.getBoundingClientRect();
+        menu.style.right=Math.max(8,document.documentElement.clientWidth-bounds.right)+'px';
+        menu.style.top=(bounds.bottom+100<=window.innerHeight?bounds.bottom+4:Math.max(4,bounds.top-100))+'px';
+      };
+      menu.addEventListener('beforetoggle',event=>{if(event.newState==='open')positionMenu();});
+      menu.querySelector('[data-template]').onclick=()=>{menu.hidePopover();runImport();};
+      menu.querySelector('[data-pick]').onclick=()=>{menu.hidePopover();fileInput.click();};
+      fileInput.onchange=()=>{
+        const file=fileInput.files[0];fileInput.value='';
+        if(file)runImport(file);
+      };
+      async function runImport(file){
+        const choices=companies.map(item=>({target:invoiceTarget(item),invoices:item.invoices||[]}));
+        const initial=cloudCompanyTarget&&choices.find(({target})=>cloudCompanyTarget.supplierId
+          ? target.supplierId===cloudCompanyTarget.supplierId
+          : String(target.localId)===String(cloudCompanyTarget.localId));
+        excel.disabled=true;
+        try{
+          const importer=await import('./invoice-import.mjs?v=7');
+          if(!excel.isConnected)return;
+          if(!file){await importer.downloadTemplate(choices,initial);return;}
+          await importer.previewImport(file,choices,initial,async rows=>{
+            if(window.__nayadCriticalOperation)throw new Error('Өмнөх хадгалалт дууссаны дараа оролдоно уу.');
+            const token='excel:'+crypto.randomUUID();
+            window.__nayadCriticalOperation=token;
+            try{
+              await queueCloudSync(async()=>{
+                const sb=client();
+                const session=(await sb?.auth.getSession())?.data?.session;
+                const active=await store();
+                const writer=session && operationClient(session,sb);
+                const suppliers=new Map(),payload=[];
+                for(const {choice,...row} of rows){
+                  const target=choice.target;
+                  if(!writer||session.user.id!==target.userId||active?.id!==target.storeId)throw Error('Дэлгүүр эсвэл хэрэглэгч солигдсон байна.');
+                  if(!suppliers.has(choice)){
+                    const company=currentCompany(target);
+                    if(!company || company.status==='inactive' || (target.supplierId && company.supabase_supplier_id!==target.supplierId))throw Error(row.line+'-р мөр: харилцагч олдсонгүй.');
+                    const supplier=await ensureSupplier(active,company,{requireExistingId:!!target.supplierId,client:writer});
+                    suppliers.set(choice,supplier.id);
+                  }
+                  payload.push({...row,supplier_id:suppliers.get(choice)});
                 }
-                payload.push({...row,supplier_id:suppliers.get(choice)});
-              }
-              const result=await writer.rpc('import_store_invoices',{p_store_id:active.id,p_rows:payload});
-              if(result.error)throw new Error(result.error.message);
-            });
-          }finally{if(window.__nayadCriticalOperation===token)window.__nayadCriticalOperation=null;}
-          window.__cancelCloudInvoice();
-          notify(rows.length+' падаан бүртгэгдлээ.');
-          window.__nayadStartCloudSync?.({reason:'invoice-saved',force:true})?.catch(()=>{});
-        });
-      }catch(e){notify(e.message||'Excel цонх нээж чадсангүй.');}
-      finally{excel.disabled=false;}
-    };
+                const result=await writer.rpc('import_store_invoices',{p_store_id:active.id,p_rows:payload});
+                if(result.error)throw new Error(result.error.message);
+              });
+            }finally{if(window.__nayadCriticalOperation===token)window.__nayadCriticalOperation=null;}
+            window.__cancelCloudInvoice();
+            notify(rows.length+' падаан бүртгэгдлээ.');
+            window.__nayadStartCloudSync?.({reason:'invoice-saved',force:true})?.catch(()=>{});
+          });
+        }catch(e){notify(e.message||'Excel цонх нээж чадсангүй.');}
+        finally{excel.disabled=false;}
+      }
+    }
     const month=document.getElementById('cloudIDiscountMonth');
     const deadline=document.getElementById('cloudIDiscountDeadline');
     const syncDeadline=()=>{
