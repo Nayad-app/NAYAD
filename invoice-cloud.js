@@ -258,6 +258,19 @@
     return {id:paymentId,result:Array.isArray(data)?data[0]:data};
   }
 
+  function settlementDate(invoice, postedAllocations){
+    if(invoice.status==='cancelled'||Number(invoice.amount)<=0||Number(invoice.paid)<Number(invoice.amount))return null;
+    let applied=0, latest='';
+    for(const allocation of postedAllocations){
+      const cents=Math.round(100*(Number(allocation.cash_amount)||0))+Math.round(100*(Number(allocation.discount_amount)||0));
+      if(cents<=0)continue;
+      const date=allocation.payments?.payment_date;
+      if(!date)return null;
+      applied+=cents;
+      if(date>latest)latest=date;
+    }
+    return applied>=Math.round(Number(invoice.amount)*100)&&latest?latest:null;
+  }
   async function refreshPaidSupplier(sb,supplierId,remaining){
     /* Payment settlement must not depend on the global store-sync coordinator.
        Read the affected supplier directly after the transactional RPC, then
@@ -268,7 +281,7 @@
       .order('invoice_date',{ascending:true});
     if(error)throw error;
     const {data:allocations,error:allocationsError}=rows?.length
-      ?await sb.from('payment_allocations').select('invoice_id,discount_amount,payments!inner(status)').in('invoice_id',rows.map(row=>row.id))
+      ?await sb.from('payment_allocations').select('invoice_id,cash_amount,discount_amount,payments!inner(status,payment_date)').in('invoice_id',rows.map(row=>row.id))
       :{data:[],error:null};
     if(allocationsError)throw allocationsError;
     const fresh=readLocal();
@@ -278,7 +291,8 @@
     const existing=new Map((company.invoices||[]).map(invoice=>[String(invoice.id),invoice]));
     company.invoices=(rows||[]).filter(row=>!row.review_pending).map(row=>{
       const previous=existing.get(String(row.id))||{};
-      const discountTaken=(allocations||[]).filter(item=>String(item.invoice_id)===String(row.id)&&item.payments?.status==='posted').reduce((sum,item)=>sum+(Number(item.discount_amount)||0),0);
+      const postedAllocations=(allocations||[]).filter(item=>String(item.invoice_id)===String(row.id)&&item.payments?.status==='posted');
+      const discountTaken=postedAllocations.reduce((sum,item)=>sum+(Number(item.discount_amount)||0),0);
       return {
         ...previous,
         id:row.id,
@@ -292,6 +306,7 @@
         discount_deadline:row.discount_deadline||null,
         note:row.note||'',
         discount_taken:discountTaken,
+        settled_on:settlementDate(row,postedAllocations),
         confirmed_at:row.confirmed_at||null,
         created_at:row.created_at||null,
         created_by:row.created_by||null,
@@ -915,7 +930,7 @@
     const {data:cloudPayments,error:paymentsError}=await sb.from('payments').select('id,supplier_id,payment_date,amount,method,note,reference,status,created_at').eq('store_id',storeRow.id).order('created_at',{ascending:true});
     if(paymentsError)return;
     const {data:allocations,error:allocationsError}=invoices.length
-      ?await sb.from('payment_allocations').select('invoice_id,cash_amount,discount_amount,payments!inner(status)').in('invoice_id',invoices.map(x=>x.id))
+      ?await sb.from('payment_allocations').select('invoice_id,cash_amount,discount_amount,payments!inner(status,payment_date)').in('invoice_id',invoices.map(x=>x.id))
       :{data:[],error:null};
     if(allocationsError)return;
     const {data:agreements,error:agreementsError}=await sb.from('invoice_agreements').select('id,invoice_id,installment_no,installment_count,agreed_due_date,agreed_amount,note,contact_name,contact_phone,status,created_at').eq('store_id',storeRow.id).eq('status','active').order('installment_no',{ascending:true});
@@ -949,7 +964,7 @@
         const effectiveDue=invoiceAgreements.length?invoiceAgreements.map(item=>item.agreed_due_date).sort()[0]:(ri.due_date||null);
         const postedAllocations=(allocations||[]).filter(item=>String(item.invoice_id)===String(ri.id)&&item.payments?.status==='posted');
         const discountTaken=postedAllocations.reduce((sum,item)=>sum+(Number(item.discount_amount)||0),0);
-        return {id:ri.id,date:ri.invoice_date,due_date:ri.due_date||null,effective_due_date:effectiveDue,no:ri.invoice_no||'',amount:Number(ri.amount)||0,paid:Number(ri.paid)||0,status:ri.status||'confirmed',discount_percent:Number(ri.discount_percent)||0,discount_deadline:ri.discount_deadline||null,discount_taken:discountTaken,note:ri.note||'',confirmed_at:ri.confirmed_at||null,created_at:ri.created_at||null,created_by:ri.created_by||null,agreements:invoiceAgreements,image_url:ri.image_url||urls[0]||'',image_urls:urls,image_paths:paths,image_count:urls.length,supabase_synced:true};
+        return {id:ri.id,date:ri.invoice_date,due_date:ri.due_date||null,effective_due_date:effectiveDue,no:ri.invoice_no||'',amount:Number(ri.amount)||0,paid:Number(ri.paid)||0,status:ri.status||'confirmed',discount_percent:Number(ri.discount_percent)||0,discount_deadline:ri.discount_deadline||null,discount_taken:discountTaken,settled_on:settlementDate(ri,postedAllocations),note:ri.note||'',confirmed_at:ri.confirmed_at||null,created_at:ri.created_at||null,created_by:ri.created_by||null,agreements:invoiceAgreements,image_url:ri.image_url||urls[0]||'',image_urls:urls,image_paths:paths,image_count:urls.length,supabase_synced:true};
       });
       c.invoices=nextInvoices;
       if(paymentGuard&&String(paymentGuard.supplierId)===String(s.id)){
